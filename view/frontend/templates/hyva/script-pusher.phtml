@@ -32,7 +32,7 @@
             delete copyEventData.meta;
         }
 
-        const eventHash = btoa(encodeURIComponent(JSON.stringify(copyEventData)));
+        const eventHash = btoa(encodeURIComponent(JSON.stringify(copyEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
         if (window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
             yireoGoogleTagManager2Logger('Warning: Event already triggered', eventData);
             doCallback(callback);

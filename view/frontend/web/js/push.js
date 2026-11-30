@@ -20,7 +20,7 @@ define(['yireoGoogleTagManagerLogger'], function (logger) {
         }
 
         // Prevent the same event from being triggered twice, when containing the same data
-        const eventHash = btoa(encodeURIComponent(JSON.stringify(cleanEventData)));
+        const eventHash = btoa(encodeURIComponent(JSON.stringify(cleanEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
         if (window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
             logger('Warning: Event already triggered', eventData);
             return;
