@@ -46,8 +46,9 @@ class CartItems implements TagInterface
         $this->productProvider->addProductSkus($this->getSkusFromCartItems($cartItems));
         $cartItemsData = [];
 
-        foreach ($cartItems as $cartItem) {
+        foreach (array_values($cartItems) as $index => $cartItem) {
             $cartItemData = $this->cartItemDataMapper->mapByCartItem($cartItem);
+            $cartItemData['index'] = $index;
             $cartItemsData[] = $cartItemData;
         }
 

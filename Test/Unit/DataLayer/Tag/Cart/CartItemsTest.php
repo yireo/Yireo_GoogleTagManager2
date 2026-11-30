@@ -67,9 +67,27 @@ final class CartItemsTest extends TestCase
             });
 
         $this->assertSame([
-            ['item_id' => 'sku-a', 'order_item_id' => 10],
-            ['item_id' => 'sku-a', 'order_item_id' => 11],
-            ['item_id' => 'sku-b', 'order_item_id' => 12],
+            ['item_id' => 'sku-a', 'order_item_id' => 10, 'index' => 0],
+            ['item_id' => 'sku-a', 'order_item_id' => 11, 'index' => 1],
+            ['item_id' => 'sku-b', 'order_item_id' => 12, 'index' => 2],
         ], $this->tag->get());
+    }
+
+    public function testIndexIsThePositionInTheCartOnEveryCall(): void
+    {
+        $first = $this->createMock(Item::class);
+        $last = $this->createMock(Item::class);
+        $this->quote->method('getAllVisibleItems')->willReturn([$first, $last]);
+
+        $counter = 0;
+        $this->cartItemDataMapper->method('mapByCartItem')->willReturnCallback(
+            static function () use (&$counter): array {
+                return ['item_id' => 'sku', 'index' => $counter++];
+            }
+        );
+
+        $expected = [['item_id' => 'sku', 'index' => 0], ['item_id' => 'sku', 'index' => 1]];
+        $this->assertSame($expected, $this->tag->get());
+        $this->assertSame($expected, $this->tag->get());
     }
 }
