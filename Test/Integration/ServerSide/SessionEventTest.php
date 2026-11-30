@@ -28,7 +28,9 @@ class SessionEventTest extends TestCase
         $provider->add('add_to_cart_event', $event);
         $provider->add('purchase_event', ['event' => 'purchase']);
 
-        $this->assertCount(2, $this->getOutboxRows('add_to_cart'));
+        $rows = $this->getOutboxRows('add_to_cart');
+        $this->assertCount(2, $rows);
+        $this->assertNotSame($rows[0]['dedup_key'], $rows[1]['dedup_key']);
         $this->assertCount(0, $this->getOutboxRows('purchase'));
     }
 
