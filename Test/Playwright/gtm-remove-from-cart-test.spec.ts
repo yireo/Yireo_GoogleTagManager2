@@ -1,0 +1,4 @@
+import {configureGtm} from './lib/gtm-objects';
+import {defineRemoveFromCartTests} from './lib/remove-from-cart-tests';
+
+defineRemoveFromCartTests({title: 'GTM remove from cart (Luma)', configure: configureGtm, hyva: false});
