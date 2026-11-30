@@ -7,7 +7,7 @@ const moduleRoot = path.resolve(__dirname, '../../../../../..');
 
 function readTemplateScript(relativePath) {
     const template = fs.readFileSync(path.join(moduleRoot, relativePath), 'utf8');
-    const match = template.match(/<script>\s*([\s\S]*?)\s*<\/script>/);
+    const match = template.match(/<script(?:<\?=[\s\S]*?\?>)?>\s*([\s\S]*?)\s*<\/script>/);
     assert.ok(match, `No <script> block found in ${relativePath}`);
     return match[1];
 }
