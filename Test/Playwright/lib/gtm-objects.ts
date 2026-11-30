@@ -15,3 +15,5 @@ export {
     defaultConfig,
 } from './gtm';
 export type {ConfigurePayload} from './gtm';
+export {address, checkoutConfig, placeGuestOrder, rest, saveGuestPayment, saveGuestShipping} from './checkout';
+export {createCustomer, loginCustomer, registerCustomer} from './customer';

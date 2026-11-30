@@ -1,4 +1,4 @@
-import {test, expect, configureHyvaGtm} from './lib/gtm-objects';
+import {test, expect, configureHyvaGtm, placeGuestOrder} from './lib/gtm-objects';
 import {Page} from '@playwright/test';
 
 /**
@@ -19,17 +19,6 @@ const SKU = 'gtm-value-adjusted-product';
 const PRODUCT_PRICE = 100;
 const SHIPPING_PRICE = 5;
 
-const address = {
-    firstname: 'John',
-    lastname: 'Doe',
-    street: ['Main Street 1'],
-    city: 'Amsterdam',
-    postcode: '1000AA',
-    country_id: 'NL',
-    telephone: '0123456789',
-    email: 'john.doe@example.com',
-};
-
 async function configure(page: Page, config: Record<string, any>) {
     await configureHyvaGtm(page, {
         product: {sku: SKU, name: 'GTM Value Adjusted Product', price: PRODUCT_PRICE, tax_class_id: 0},
@@ -46,45 +35,13 @@ async function configure(page: Page, config: Record<string, any>) {
     });
 }
 
-async function rest(page: Page, path: string, data?: Record<string, any>) {
-    const response = await page.request.post('/rest/default/V1/' + path, {data: data ?? {}});
-    const body = await response.text();
-    expect(response.ok(), `REST ${path} failed: ${body.slice(0, 500)}`).toBeTruthy();
-    return JSON.parse(body);
-}
-
-async function placeOrder(page: Page): Promise<string> {
-    await page.goto('/');
-
-    const cartId = await rest(page, 'guest-carts');
-    await rest(page, `guest-carts/${cartId}/items`, {
-        cartItem: {sku: SKU, qty: 1, quote_id: cartId},
-    });
-    await rest(page, `guest-carts/${cartId}/shipping-information`, {
-        addressInformation: {
-            shipping_address: address,
-            billing_address: address,
-            shipping_carrier_code: 'flatrate',
-            shipping_method_code: 'flatrate',
-        },
-    });
-    const orderId = await rest(page, `guest-carts/${cartId}/payment-information`, {
-        email: address.email,
-        paymentMethod: {method: 'checkmo'},
-        billingAddress: address,
-    });
-
-    await page.goto('/checkout/onepage/success/');
-    return String(orderId);
-}
-
 test.describe('GTM purchase value_adjusted (Hyva)', function () {
     test('value_adjusted equals value when no maximum is set', async ({page, dataLayer}) => {
         await configure(page, {
             'googletagmanager2/settings/max_transaction_value': 0,
             'googletagmanager2/settings/include_shipping_in_adjusted_value': 0,
         });
-        await placeOrder(page);
+        await placeGuestOrder(page, SKU);
 
         const purchase = await dataLayer.event('purchase').toBePushed();
         const ecommerce = purchase.getEcommerce()!;
@@ -98,7 +55,7 @@ test.describe('GTM purchase value_adjusted (Hyva)', function () {
             'googletagmanager2/settings/max_transaction_value': 50,
             'googletagmanager2/settings/include_shipping_in_adjusted_value': 0,
         });
-        await placeOrder(page);
+        await placeGuestOrder(page, SKU);
 
         const purchase = await dataLayer.event('purchase').toBePushed();
         const ecommerce = purchase.getEcommerce()!;
@@ -111,7 +68,7 @@ test.describe('GTM purchase value_adjusted (Hyva)', function () {
             'googletagmanager2/settings/max_transaction_value': 0,
             'googletagmanager2/settings/include_shipping_in_adjusted_value': 1,
         });
-        await placeOrder(page);
+        await placeGuestOrder(page, SKU);
 
         const purchase = await dataLayer.event('purchase').toBePushed();
         const ecommerce = purchase.getEcommerce()!;
@@ -124,7 +81,7 @@ test.describe('GTM purchase value_adjusted (Hyva)', function () {
             'googletagmanager2/settings/max_transaction_value': 0,
             'googletagmanager2/settings/include_shipping_in_adjusted_value': 0,
         });
-        await placeOrder(page);
+        await placeGuestOrder(page, SKU);
 
         const purchase = await dataLayer.event('purchase').toBePushed();
         const ecommerce = purchase.getEcommerce()!;

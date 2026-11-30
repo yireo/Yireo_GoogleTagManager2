@@ -9,9 +9,14 @@ export const defaultConfig = {
     'googletagmanager2/settings/enabled': 1,
     'googletagmanager2/settings/id': GTM_ID,
     'googletagmanager2/settings/debug': 1,
+    'googletagmanager2/settings/debug_clicks': 0,
+    'googletagmanager2/settings/category_products': 100,
+    'googletagmanager2/settings/environment_auth': '',
+    'googletagmanager2/settings/environment_preview': '',
     'googletagmanager2/settings/wait_for_ui': 0,
     'googletagmanager2/settings/load_container': 1,
     'googletagmanager2/settings/serverside_enabled': 0,
+    'googletagmanager2/settings/serverside_gtm_url': '',
     'googletagmanager2/settings/view_cart_occurances': 'everywhere',
     'googletagmanager2/settings/view_cart_on_mini_cart_expand_only': 1,
     'googletagmanager2/consent/enabled': 0,
@@ -133,10 +138,11 @@ export async function getProductUrlFromCart(page: Page): Promise<string> {
     return (await productLink.getAttribute('href'))!;
 }
 
-export const test = baseTest.extend<{ dataLayer: DataLayer }>({
-    dataLayer: async ({page}, use) => {
+export const test = baseTest.extend<{dataLayer: DataLayer; gtmContainerHost: string | undefined}>({
+    gtmContainerHost: [undefined, {option: true}],
+    dataLayer: async ({page, gtmContainerHost}, use) => {
         const dataLayer = new DataLayer(page);
-        await dataLayer.install();
+        await dataLayer.install({containerHost: gtmContainerHost});
         await use(dataLayer);
     },
 });

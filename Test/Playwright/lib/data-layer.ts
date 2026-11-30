@@ -21,8 +21,8 @@ export class DataLayer {
     /**
      * Stub the external GTM container, so that tests are deterministic and GTM itself does not modify the dataLayer
      */
-    async install() {
-        await this.page.route(GTM_URL_PATTERN, async route => {
+    async install({containerHost}: {containerHost?: string} = {}) {
+        await this.page.route(url => GTM_URL_PATTERN.test(url.href) || url.host === containerHost, async route => {
             const url = route.request().url();
             this.containerRequests.push(url);
 
