@@ -4,6 +4,8 @@ namespace Yireo\GoogleTagManager2\Test\Integration\DataLayer\Tag;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\ObjectManager;
+use Magento\Sales\Api\OrderAddressRepositoryInterface;
+use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Tag\EnhancedConversions;
@@ -21,7 +23,8 @@ class EnhancedConversionsTest extends TestCase
     public function testHashesRealOrderValues(): void
     {
         $order = $this->loadOrder();
-        $order->setCustomerFirstname(' Jane ')->setCustomerLastname('DOE')->save();
+        $order->setCustomerFirstname(' Jane ')->setCustomerLastname('DOE');
+        ObjectManager::getInstance()->get(OrderRepositoryInterface::class)->save($order);
 
         $data = $this->getEnhancedConversions($order)->merge();
 
@@ -43,7 +46,8 @@ class EnhancedConversionsTest extends TestCase
     public function testOrderWithoutTelephoneDoesNotHashEmptyString(): void
     {
         $order = $this->loadOrder();
-        $order->getBillingAddress()->setTelephone(null)->save();
+        $billingAddress = $order->getBillingAddress()->setTelephone(null);
+        ObjectManager::getInstance()->get(OrderAddressRepositoryInterface::class)->save($billingAddress);
 
         $data = $this->getEnhancedConversions($order)->merge();
 
