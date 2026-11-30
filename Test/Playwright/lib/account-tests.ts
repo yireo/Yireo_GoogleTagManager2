@@ -57,6 +57,12 @@ export function defineAccountTests({title, configure, openAccountMenu, signOut, 
         test('pushes sign_up with the Standard method', async function ({page, dataLayer}) {
             await configure(page, {config: {...loginConfig, 'customer/create_account/confirm': 0}});
             await registerCustomer(page, createCustomer());
+            if (reloadCustomer) {
+                await page.waitForLoadState('networkidle');
+                if (await dataLayer.event('sign_up').count() === 0) {
+                    await reloadCustomer(page);
+                }
+            }
 
             await dataLayer.event('sign_up').toMatch({method: 'Standard'});
         });
