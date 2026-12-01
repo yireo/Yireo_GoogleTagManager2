@@ -10,9 +10,9 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Sales\Api\Data\OrderItemInterface;
 use Magento\Sales\Model\Order\Item as OrderItem;
 use Magento\Store\Model\ScopeInterface;
-use Magento\Tax\Model\Config;
 use Yireo\GoogleTagManager2\Api\Data\OrderItemTagInterface;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
+use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
 class OrderItemDataMapper
@@ -23,6 +23,7 @@ class OrderItemDataMapper
     private ProductRepositoryInterface $productRepository;
     private PriceFormatter $priceFormatter;
     private ScopeConfigInterface $scopeConfig;
+    private ItemPriceResolver $itemPriceResolver;
     private array $dataLayerMapping;
 
 
@@ -31,6 +32,7 @@ class OrderItemDataMapper
      * @param ProductRepositoryInterface $productRepository
      * @param PriceFormatter             $priceFormatter
      * @param ScopeConfigInterface       $scopeConfig
+     * @param ItemPriceResolver          $itemPriceResolver
      * @param array                      $dataLayerMapping
      */
     public function __construct(
@@ -38,12 +40,14 @@ class OrderItemDataMapper
         ProductRepositoryInterface $productRepository,
         PriceFormatter $priceFormatter,
         ScopeConfigInterface $scopeConfig,
+        ItemPriceResolver $itemPriceResolver,
         array $dataLayerMapping = []
     ) {
         $this->productDataMapper = $productDataMapper;
         $this->productRepository = $productRepository;
         $this->priceFormatter = $priceFormatter;
         $this->scopeConfig = $scopeConfig;
+        $this->itemPriceResolver = $itemPriceResolver;
         $this->dataLayerMapping = $dataLayerMapping;
     }
 
@@ -93,21 +97,10 @@ class OrderItemDataMapper
      */
     private function getPrice(OrderItemInterface $orderItem, bool $useBaseCurrency, float $discount): float
     {
-        $displayType = (int)$this->scopeConfig->getValue(
-            Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE,
-            ScopeInterface::SCOPE_STORE,
-            $orderItem->getStoreId()
-        );
-
-        switch ($displayType) {
-            case Config::DISPLAY_TYPE_EXCLUDING_TAX:
-            case Config::DISPLAY_TYPE_BOTH:
-                $price = $useBaseCurrency ? $orderItem->getBasePrice() : $orderItem->getPrice();
-                break;
-            case Config::DISPLAY_TYPE_INCLUDING_TAX:
-            default:
-                $price = $useBaseCurrency ? $orderItem->getBasePriceInclTax() : $orderItem->getPriceInclTax();
-                break;
+        if ($this->itemPriceResolver->includesTax($orderItem->getStoreId())) {
+            $price = $useBaseCurrency ? $orderItem->getBasePriceInclTax() : $orderItem->getPriceInclTax();
+        } else {
+            $price = $useBaseCurrency ? $orderItem->getBasePrice() : $orderItem->getPrice();
         }
 
         return $this->priceFormatter->format((float)$price - $discount);

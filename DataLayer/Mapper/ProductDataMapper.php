@@ -11,6 +11,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Yireo\GoogleTagManager2\Api\Data\ProductTagInterface;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
 use Yireo\GoogleTagManager2\Config\Config;
+use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
 use Yireo\GoogleTagManager2\Config\Source\ProductListValue;
 use Yireo\GoogleTagManager2\Util\Attribute\GetAttributeValue;
 use Yireo\GoogleTagManager2\Util\CategoryProvider;
@@ -82,8 +83,7 @@ class ProductDataMapper
         } catch (NoSuchEntityException $noSuchEntityException) {
         }
 
-        $price = (float)$product->getPriceInfo()->getPrice(FinalPrice::PRICE_CODE)->getValue();
-        $productData['price'] = $this->priceFormatter->format($price);
+        $productData['price'] = $this->priceFormatter->format($this->getFinalPrice($product));
 
         $simpleProductOption = $product->getCustomOption('simple_product');
         if ($simpleProductOption && method_exists(
@@ -91,9 +91,7 @@ class ProductDataMapper
             'getProduct'
         ) && $simpleProductOption->getProduct()) {
             $simpleProduct = $simpleProductOption->getProduct();
-            $productData['price'] = $this->priceFormatter->format(
-                (float)$simpleProduct->getPriceInfo()->getPrice(FinalPrice::PRICE_CODE)->getValue()
-            );
+            $productData['price'] = $this->priceFormatter->format($this->getFinalPrice($simpleProduct));
         }
 
         $productData = $this->attachCategoriesData($product, $productData);
@@ -103,6 +101,17 @@ class ProductDataMapper
         // @todo: Add "variant" reference to Configurable Product
 
         return $productData;
+    }
+
+    private function getFinalPrice(ProductInterface $product): float
+    {
+        /** @var Product $product */
+        $finalPrice = $product->getPriceInfo()->getPrice(FinalPrice::PRICE_CODE);
+        if ($this->config->getItemPriceTaxMode() === ItemPriceTaxMode::EXCLUDING_TAX) {
+            return (float)$finalPrice->getAmount()->getBaseAmount();
+        }
+
+        return (float)$finalPrice->getValue();
     }
 
     /**

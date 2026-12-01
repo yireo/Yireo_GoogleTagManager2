@@ -2,14 +2,12 @@
 
 namespace Yireo\GoogleTagManager2\DataLayer\Mapper;
 
-use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Model\Quote\Item as CartItem;
-use Magento\Store\Model\ScopeInterface;
-use Magento\Tax\Model\Config;
 use Yireo\GoogleTagManager2\Api\Data\CartItemTagInterface;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
+use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 use Yireo\GoogleTagManager2\Util\ProductProvider;
 
@@ -18,7 +16,7 @@ class CartItemDataMapper
     private ProductDataMapper $productDataMapper;
     private ProductProvider $productProvider;
     private PriceFormatter $priceFormatter;
-    private ScopeConfigInterface $scopeConfig;
+    private ItemPriceResolver $itemPriceResolver;
     private bool $useProductProvider = false;
     private array $dataLayerMapping;
 
@@ -27,20 +25,20 @@ class CartItemDataMapper
      * @param ProductDataMapper $productDataMapper
      * @param ProductProvider $productProvider
      * @param PriceFormatter $priceFormatter
-     * @param ScopeConfigInterface $scopeConfig
+     * @param ItemPriceResolver $itemPriceResolver
      */
     public function __construct(
         ProductDataMapper $productDataMapper,
         ProductProvider $productProvider,
         PriceFormatter $priceFormatter,
-        ScopeConfigInterface $scopeConfig,
+        ItemPriceResolver $itemPriceResolver,
         bool $useProductProvider = false,
         array $dataLayerMapping = []
     ) {
         $this->productDataMapper = $productDataMapper;
         $this->productProvider = $productProvider;
         $this->priceFormatter = $priceFormatter;
-        $this->scopeConfig = $scopeConfig;
+        $this->itemPriceResolver = $itemPriceResolver;
         $this->useProductProvider = $useProductProvider;
         $this->dataLayerMapping = $dataLayerMapping;
     }
@@ -64,7 +62,6 @@ class CartItemDataMapper
             $cartItemData = [];
         }
 
-        $price = $this->getPrice($cartItem);
         $cartItemData = array_merge($cartItemData, [
             'item_sku' => $cartItem->getSku(),
             'item_name' => $cartItem->getName(),
@@ -72,8 +69,8 @@ class CartItemDataMapper
             'quantity' => (float) $cartItem->getQty(),
             'price_excl_tax' => $cartItem->getRowTotal() / $cartItem->getQty(),
             'price_incl_tax' => $cartItem->getRowTotalInclTax() / $cartItem->getQty(),
-            'price' => $price,
-            'discount' => $this->getPriceDiscount($cartItem, $price)
+            'price' => $this->getPrice($cartItem),
+            'discount' => $this->getPriceDiscount($cartItem)
         ]);
 
         $cartItemData = $this->parseDataLayerMapping($cartItem, $cartItemData);
@@ -86,29 +83,26 @@ class CartItemDataMapper
      */
     private function getPrice(CartItem $cartItem): float
     {
-        $displayType = (int)$this->scopeConfig->getValue(
-            Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE,
-            ScopeInterface::SCOPE_STORE,
-            $cartItem->getStoreId()
-        );
-
-        switch ($displayType) {
-            case Config::DISPLAY_TYPE_EXCLUDING_TAX:
-            case Config::DISPLAY_TYPE_BOTH:
-                $price = ($cartItem->getRowTotal() - $cartItem->getDiscountAmount()) / $cartItem->getQty();
-                break;
-            case Config::DISPLAY_TYPE_INCLUDING_TAX:
-            default:
-                $price = ($cartItem->getRowTotalInclTax() - $cartItem->getDiscountAmount()) / $cartItem->getQty();
-                break;
+        $qty = (float)$cartItem->getQty();
+        if ($qty <= 0) {
+            return 0.0;
         }
 
-        return $this->priceFormatter->format((float)$price);
+        $rowTotal = $this->itemPriceResolver->includesTax($cartItem->getStoreId())
+            ? $cartItem->getRowTotalInclTax()
+            : $cartItem->getRowTotal();
+
+        return $this->priceFormatter->format(((float)$rowTotal - (float)$cartItem->getDiscountAmount()) / $qty);
     }
 
-    private function getPriceDiscount(CartItem $cartItem, float $price): float
+    private function getPriceDiscount(CartItem $cartItem): float
     {
-        return $cartItem->getDiscountAmount() / $cartItem->getQty();
+        $qty = (float)$cartItem->getQty();
+        if ($qty <= 0) {
+            return 0.0;
+        }
+
+        return $this->priceFormatter->format((float)$cartItem->getDiscountAmount() / $qty);
     }
 
     /**

@@ -12,6 +12,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\CartItemDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
+use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
+use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 use Yireo\GoogleTagManager2\Util\ProductProvider;
 
@@ -92,6 +94,28 @@ final class CartItemDataMapperTest extends TestCase
         self::assertSame(19.0, $data['price']);
     }
 
+    public function testPriceExcludesTaxWhenTaxModeIsExcludingTax(): void
+    {
+        $item = $this->createItem(10.0);
+        $item->method('getProduct')->willReturn($this->createMock(Product::class));
+        $data = $this->createMapper(Config::DISPLAY_TYPE_INCLUDING_TAX, false, ItemPriceTaxMode::EXCLUDING_TAX)
+            ->mapByCartItem($item);
+
+        self::assertSame(5.0, $data['discount']);
+        self::assertSame(15.0, $data['price']);
+    }
+
+    public function testDiscountPerUnitIsRounded(): void
+    {
+        $item = $this->createItem(10.0);
+        $item->setData('qty', 3.0);
+        $item->method('getProduct')->willReturn($this->createMock(Product::class));
+        $data = $this->createMapper(Config::DISPLAY_TYPE_EXCLUDING_TAX)->mapByCartItem($item);
+
+        self::assertSame(3.33, $data['discount']);
+        self::assertSame(10.0, $data['price']);
+    }
+
     private function createItem(float $discount): Item&MockObject
     {
         $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()
@@ -110,18 +134,22 @@ final class CartItemDataMapperTest extends TestCase
         return $item;
     }
 
-    private function createMapper(int $displayType, bool $useProductProvider = false): CartItemDataMapper
-    {
+    private function createMapper(
+        int $displayType,
+        bool $useProductProvider = false,
+        string $taxMode = ItemPriceTaxMode::DISPLAY
+    ): CartItemDataMapper {
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnMap([
             [Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE, ScopeInterface::SCOPE_STORE, 3, $displayType],
+            [ItemPriceResolver::XML_PATH_ITEM_PRICE_TAX_MODE, ScopeInterface::SCOPE_STORE, 3, $taxMode],
         ]);
 
         return new CartItemDataMapper(
             $this->productMapper,
             $this->productProvider,
             new PriceFormatter(),
-            $scopeConfig,
+            new ItemPriceResolver($scopeConfig),
             $useProductProvider
         );
     }

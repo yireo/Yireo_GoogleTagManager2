@@ -9,6 +9,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
 use Yireo\GoogleTagManager2\Config\Source\ViewCartOccurancesOptions;
 
 class Config implements ArgumentInterface
@@ -307,11 +308,25 @@ class Config implements ArgumentInterface
     /**
      * Check whether to use base currency for purchase data
      *
+     * @param int|null $storeId
      * @return bool
      */
-    public function useBaseCurrency(): bool
+    public function useBaseCurrency(?int $storeId = null): bool
     {
-        return (bool)$this->getModuleConfigValue('use_base_currency', false);
+        if ($storeId === null) {
+            return (bool)$this->getModuleConfigValue('use_base_currency', false);
+        }
+
+        return (bool)$this->scopeConfig->getValue(
+            'googletagmanager2/settings/use_base_currency',
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    public function getItemPriceTaxMode(): string
+    {
+        return (string)$this->getModuleConfigValue('item_price_tax_mode', ItemPriceTaxMode::DISPLAY);
     }
 
     /**

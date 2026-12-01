@@ -16,6 +16,7 @@ use Yireo\GoogleTagManager2\Config\Config;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\OrderItemDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
 use Yireo\GoogleTagManager2\ServerSide\Payload\CreditmemoRefund;
+use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
 final class CreditmemoRefundTest extends TestCase
@@ -100,7 +101,8 @@ final class CreditmemoRefundTest extends TestCase
             $productMapper,
             $productRepository,
             $priceFormatter,
-            $scopeConfig
+            $scopeConfig,
+            new ItemPriceResolver($scopeConfig)
         );
 
         $orderItem = $this->createMock(OrderItemInterface::class);

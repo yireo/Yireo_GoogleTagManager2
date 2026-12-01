@@ -16,6 +16,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\OrderItemDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
+use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
+use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
 final class OrderItemDataMapperTest extends TestCase
@@ -95,6 +97,27 @@ final class OrderItemDataMapperTest extends TestCase
         ];
     }
 
+    /** @dataProvider excludingTaxModes */
+    public function testPriceExcludesTaxWhenTaxModeIsExcludingTax(bool $useBaseCurrency, float $expectedPrice): void
+    {
+        $this->repository->method('get')->willReturn($this->createMock(ProductInterface::class));
+        $data = $this->createMapper(
+            Config::DISPLAY_TYPE_INCLUDING_TAX,
+            $useBaseCurrency,
+            ItemPriceTaxMode::EXCLUDING_TAX
+        )->mapByOrderItem($this->createItem(6.0));
+
+        self::assertSame($expectedPrice, $data['price']);
+    }
+
+    public static function excludingTaxModes(): array
+    {
+        return [
+            'order currency' => [false, 27.0],
+            'base currency' => [true, 18.0],
+        ];
+    }
+
     /** @dataProvider baseCurrencyDisplayModes */
     public function testPriceIsInBaseCurrencyWhenConfigured(int $displayType, float $expectedPrice): void
     {
@@ -134,11 +157,15 @@ final class OrderItemDataMapperTest extends TestCase
         return $item;
     }
 
-    private function createMapper(int $displayType, bool $useBaseCurrency = false): OrderItemDataMapper
-    {
+    private function createMapper(
+        int $displayType,
+        bool $useBaseCurrency = false,
+        string $taxMode = ItemPriceTaxMode::DISPLAY
+    ): OrderItemDataMapper {
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnCallback(static fn (string $path) => match ($path) {
             Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE => $displayType,
+            ItemPriceResolver::XML_PATH_ITEM_PRICE_TAX_MODE => $taxMode,
             'googletagmanager2/settings/use_base_currency' => $useBaseCurrency,
             default => null,
         });
@@ -146,6 +173,12 @@ final class OrderItemDataMapperTest extends TestCase
             static fn (string $path): bool => $path === 'googletagmanager2/settings/use_base_currency' && $useBaseCurrency
         );
 
-        return new OrderItemDataMapper($this->productMapper, $this->repository, new PriceFormatter(), $scopeConfig);
+        return new OrderItemDataMapper(
+            $this->productMapper,
+            $this->repository,
+            new PriceFormatter(),
+            $scopeConfig,
+            new ItemPriceResolver($scopeConfig)
+        );
     }
 }

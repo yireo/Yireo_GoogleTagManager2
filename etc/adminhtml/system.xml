@@ -168,6 +168,14 @@
                         <field id="enabled">1</field>
                     </depends>
                 </field>
+                <field id="item_price_tax_mode" type="select" translate="label comment" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Tax in item prices</label>
+                    <source_model>Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode</source_model>
+                    <comment>Whether the price of items (in events like add_to_cart, view_cart, begin_checkout and purchase) includes tax. "Follow the tax display setting" uses the setting "Display Product Prices In Catalog" of the Tax configuration. "Always excluding tax" makes the item prices match the event value, which never includes tax. Note that when "Apply Discount On Prices" includes tax, the discount still includes tax.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
                 <field id="max_transaction_value" translate="label" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Maximum Transaction Value</label>
                     <comment>Maximum transaction value for purchase events. When an order value exceeds this amount, the transaction_value_adjusted field will be capped at this value. Leave empty or 0 to disable.</comment>
