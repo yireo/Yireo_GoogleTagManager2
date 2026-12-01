@@ -54,11 +54,12 @@ class Purchase implements EventInterface
             return [];
         }
 
-        $currencyCode = $this->config->useBaseCurrency()
+        $useBaseCurrency = $this->orderTotals->useBaseCurrency($order);
+        $currencyCode = $useBaseCurrency
             ? $order->getBaseCurrencyCode()
             : $order->getOrderCurrencyCode();
 
-        $taxAmount = $this->config->useBaseCurrency()
+        $taxAmount = $useBaseCurrency
             ? (float)$order->getBaseTaxAmount()
             : (float)$order->getTaxAmount();
 

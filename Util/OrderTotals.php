@@ -17,7 +17,7 @@ class OrderTotals
 
     public function getValueTotal(OrderInterface $order): float
     {
-        if ($this->config->useBaseCurrency()) {
+        if ($this->useBaseCurrency($order)) {
             return $this->getBaseItemsValue($order);
         }
 
@@ -26,7 +26,7 @@ class OrderTotals
 
     public function getShippingTotal(OrderInterface $order): float
     {
-        if ($this->config->useBaseCurrency()) {
+        if ($this->useBaseCurrency($order)) {
             return (float)$order->getBaseShippingAmount() - (float)$order->getBaseShippingDiscountAmount();
         }
 
@@ -55,6 +55,13 @@ class OrderTotals
         }
 
         return min($orderValue, $maxTransactionValue);
+    }
+
+    public function useBaseCurrency(OrderInterface $order): bool
+    {
+        $storeId = $order->getStoreId();
+
+        return $this->config->useBaseCurrency($storeId !== null ? (int)$storeId : null);
     }
 
     /**

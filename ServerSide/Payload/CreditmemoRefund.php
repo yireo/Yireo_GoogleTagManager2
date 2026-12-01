@@ -26,7 +26,8 @@ class CreditmemoRefund
 
     public function build(CreditmemoInterface $creditmemo, OrderInterface $order): array
     {
-        $useBaseCurrency = $this->config->useBaseCurrency();
+        $storeId = $order->getStoreId();
+        $useBaseCurrency = $this->config->useBaseCurrency($storeId !== null ? (int)$storeId : null);
 
         $value = $useBaseCurrency ? (float)$creditmemo->getBaseGrandTotal() : (float)$creditmemo->getGrandTotal();
         $tax = $useBaseCurrency ? (float)$creditmemo->getBaseTaxAmount() : (float)$creditmemo->getTaxAmount();
