@@ -521,6 +521,15 @@ If you need any additional help, the company of [Yireo](https://www.yireo.com/) 
 ### Which `item_id` is used for configurable products?
 For configurable products, the SKU of the chosen variant (the simple product) is always added to the item as `item_variant` in events like `add_to_cart`, `view_cart`, `begin_checkout`, `remove_from_cart` and `purchase`. By default, `item_id` is the SKU of the variant in cart-based events and the SKU of the parent product in the `purchase` event. To use the SKU of the parent (configurable) product as `item_id` in all events, so that GA4 reports group all variants under one item, set **Item ID of configurable products** (`googletagmanager2/settings/configurable_item_id`) to **Parent SKU in all events**. Note that changing this setting affects how items are grouped in existing GA4 reports.
 
+### Do item prices include tax?
+The setting **Tax in item prices** (`googletagmanager2/settings/item_price_tax_mode`) determines whether the `price` of items includes tax. This applies to the events `view_item`, `view_item_list`, `select_item`, `add_to_cart`, `view_cart`, `begin_checkout`, `purchase` and others:
+
+- **Follow the tax display setting** (`display`, default): Prices include tax when **Stores > Configuration > Sales > Tax > Price Display Settings > Display Product Prices In Catalog** is set to **Including Tax**. With **Excluding Tax** or **Including and Excluding Tax**, prices exclude tax.
+- **Always excluding tax** (`excl`): Prices never include tax, also when your catalog prices are entered including tax. This matches the `value` of events and is recommended for GA4.
+- **Always including tax** (`incl`): Prices always include tax, also when your catalog shows prices excluding tax. Use this when your reports (or a previous GTM extension) expect prices including tax. When the catalog shows prices excluding tax, product prices (like in `view_item`) use the tax rate of the default tax destination (**Stores > Configuration > Sales > Tax > Default Tax Destination Calculation**).
+
+The `value` of events never includes tax or shipping: GA4 expects tax and shipping to be sent separately (`tax` and `shipping`). To change prices in another way, create a DI plugin on `Yireo\GoogleTagManager2\Util\ItemPriceResolver::includesTax()` (incl/excl tax for all item prices) or `Yireo\GoogleTagManager2\Util\ProductPriceResolver::getFinalPrice()` (product prices only), or use an `afterMapByProduct()` plugin as explained in [How to add additional fields to product impressions?](#how-to-add-additional-fields-to-product-impressions).
+
 ### Does this extension work under PHP 8.2?
 Yes, version 3 does. Version 2 is no longer maintained, but you could use the following composer patch with `vaimo/composer-patches`:
 ```bash
