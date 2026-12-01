@@ -5,6 +5,7 @@ namespace Yireo\GoogleTagManager2\DataLayer\Tag\Cart;
 use Magento\Checkout\Model\Cart as CartModel;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\CartItemDataMapper;
@@ -38,7 +39,16 @@ class CartItems implements TagInterface
      */
     public function get(): array
     {
-        $cartItems = $this->cartModel->getQuote()->getAllVisibleItems();
+        return $this->getByQuote($this->cartModel->getQuote());
+    }
+
+    /**
+     * @param Quote $quote
+     * @return array
+     */
+    public function getByQuote(Quote $quote): array
+    {
+        $cartItems = $quote->getAllVisibleItems();
         if (!$cartItems) {
             return [];
         }

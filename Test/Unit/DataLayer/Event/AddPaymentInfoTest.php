@@ -51,7 +51,7 @@ final class AddPaymentInfoTest extends TestCase
         $repository = $this->createMock(CartRepositoryInterface::class);
         $repository->expects($this->once())->method('get')->with(12)->willReturn($quote);
         $items = $this->createMock(CartItems::class);
-        $items->method('get')->willReturn([['item_id' => 'sku-1']]);
+        $items->method('getByQuote')->with($quote)->willReturn([['item_id' => 'sku-1']]);
         $config = $this->createMock(Config::class);
         $config->method('includeCoupon')->willReturn($includeCoupon);
 

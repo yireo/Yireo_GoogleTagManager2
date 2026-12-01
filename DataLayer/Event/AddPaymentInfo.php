@@ -52,7 +52,7 @@ class AddPaymentInfo implements EventInterface
                 'coupon' => $cart->getCouponCode(),
                 'payment_method' => $this->paymentMethod,
                 'payment_type' => $this->paymentMethod,
-                'items' => $this->cartItems->get()
+                'items' => $cart instanceof Cart ? $this->cartItems->getByQuote($cart) : []
             ]
         ];
 

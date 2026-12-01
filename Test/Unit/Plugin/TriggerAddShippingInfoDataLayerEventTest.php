@@ -39,6 +39,7 @@ final class TriggerAddShippingInfoDataLayerEventTest extends TestCase
     public function testStoresShippingEventAndPreservesPaymentDetails(): void
     {
         $payload = ['event' => 'add_shipping_info'];
+        $this->event->expects($this->once())->method('setCartId')->with(42);
         $this->event->expects($this->once())->method('get')->willReturn($payload);
         $this->session->expects($this->once())->method('add')->with('add_shipping_info_event', $payload);
 

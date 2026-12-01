@@ -6,6 +6,7 @@ use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\StateException;
+use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Quote\Api\Data\ShippingMethodInterface;
 use Magento\Quote\Model\Quote;
@@ -20,6 +21,8 @@ class AddShippingInfo implements EventInterface
     private CartValue $cartValue;
     private ShippingMethodManagementInterface $shippingMethodManagement;
     private CheckoutSession $checkoutSession;
+    private CartRepositoryInterface $cartRepository;
+    private ?int $cartId = null;
 
     /**
      * @param CartItems $cartItems
@@ -31,12 +34,14 @@ class AddShippingInfo implements EventInterface
         CartItems $cartItems,
         CartValue $cartValue,
         ShippingMethodManagementInterface $shippingMethodManagement,
-        CheckoutSession $checkoutSession
+        CheckoutSession $checkoutSession,
+        CartRepositoryInterface $cartRepository
     ) {
         $this->cartItems = $cartItems;
         $this->cartValue = $cartValue;
         $this->shippingMethodManagement = $shippingMethodManagement;
         $this->checkoutSession = $checkoutSession;
+        $this->cartRepository = $cartRepository;
     }
 
     /**
@@ -44,13 +49,8 @@ class AddShippingInfo implements EventInterface
      */
     public function get(): array
     {
-        if (false === $this->checkoutSession->hasQuote()) {
-            return [];
-        }
-
-        try {
-            $quote = $this->checkoutSession->getQuote();
-        } catch (NoSuchEntityException|LocalizedException $e) {
+        $quote = $this->getQuote();
+        if (null === $quote) {
             return [];
         }
 
@@ -63,11 +63,42 @@ class AddShippingInfo implements EventInterface
             'event' => 'add_shipping_info',
             'ecommerce' => [
                 'currency' => $quote->getQuoteCurrencyCode(),
-                'value' => $this->cartValue->get(),
+                'value' => $this->cartValue->getByQuote($quote),
                 'shipping_tier' => $shippingMethod,
-                'items' => $this->cartItems->get(),
+                'items' => $this->cartItems->getByQuote($quote),
             ],
         ];
+    }
+
+    /**
+     * @param int|null $cartId
+     * @return AddShippingInfo
+     */
+    public function setCartId(?int $cartId): AddShippingInfo
+    {
+        $this->cartId = $cartId;
+        return $this;
+    }
+
+    /**
+     * @return Quote|null
+     */
+    private function getQuote(): ?Quote
+    {
+        try {
+            if (null !== $this->cartId) {
+                $quote = $this->cartRepository->get($this->cartId);
+                return $quote instanceof Quote ? $quote : null;
+            }
+
+            if (false === $this->checkoutSession->hasQuote()) {
+                return null;
+            }
+
+            return $this->checkoutSession->getQuote();
+        } catch (NoSuchEntityException|LocalizedException $e) {
+            return null;
+        }
     }
 
     /**

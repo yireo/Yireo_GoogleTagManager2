@@ -40,6 +40,7 @@ class TriggerAddShippingInfoDataLayerEvent
         ShippingInformationInterface $addressInformation
     ) {
         try {
+            $this->addShippingInfo->setCartId((int)$cartId);
             $event = $this->addShippingInfo->get();
             if (array_key_exists('event', $event)) {
                 $this->checkoutSessionDataProvider->add('add_shipping_info_event', $event);

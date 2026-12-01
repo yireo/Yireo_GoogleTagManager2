@@ -3,6 +3,7 @@
 namespace Yireo\GoogleTagManager2\DataLayer\Tag\Cart;
 
 use Magento\Checkout\Model\Cart as CartModel;
+use Magento\Quote\Model\Quote;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
@@ -28,6 +29,15 @@ class CartValue implements TagInterface
      */
     public function get(): float
     {
-        return $this->priceFormatter->format((float)$this->cartModel->getQuote()->getSubtotalWithDiscount());
+        return $this->getByQuote($this->cartModel->getQuote());
+    }
+
+    /**
+     * @param Quote $quote
+     * @return float
+     */
+    public function getByQuote(Quote $quote): float
+    {
+        return $this->priceFormatter->format((float)$quote->getSubtotalWithDiscount());
     }
 }

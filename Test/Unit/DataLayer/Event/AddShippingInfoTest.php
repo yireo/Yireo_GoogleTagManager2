@@ -8,6 +8,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\StateException;
 use Magento\Framework\Phrase;
 use Magento\Quote\Api\Data\ShippingMethodInterface;
+use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\ShippingMethodManagementInterface;
@@ -23,6 +24,7 @@ final class AddShippingInfoTest extends TestCase
     private CartValue&MockObject $cartValue;
     private ShippingMethodManagementInterface&MockObject $shippingMethodManagement;
     private Session&MockObject $checkoutSession;
+    private CartRepositoryInterface&MockObject $cartRepository;
     private AddShippingInfo $event;
 
     protected function setUp(): void
@@ -31,11 +33,13 @@ final class AddShippingInfoTest extends TestCase
         $this->cartValue = $this->createMock(CartValue::class);
         $this->shippingMethodManagement = $this->createMock(ShippingMethodManagementInterface::class);
         $this->checkoutSession = $this->createMock(Session::class);
+        $this->cartRepository = $this->createMock(CartRepositoryInterface::class);
         $this->event = new AddShippingInfo(
             $this->cartItems,
             $this->cartValue,
             $this->shippingMethodManagement,
-            $this->checkoutSession
+            $this->checkoutSession,
+            $this->cartRepository
         );
     }
 
@@ -77,8 +81,8 @@ final class AddShippingInfoTest extends TestCase
         $address->method('getShippingMethod')->willReturn('');
         $quote->method('getShippingAddress')->willReturn($address);
         $this->shippingMethodManagement->method('get')->with(42)->willReturn(null);
-        $this->cartItems->expects($this->never())->method('get');
-        $this->cartValue->expects($this->never())->method('get');
+        $this->cartItems->expects($this->never())->method('getByQuote');
+        $this->cartValue->expects($this->never())->method('getByQuote');
 
         $this->assertSame([], $this->event->get());
     }
@@ -132,7 +136,32 @@ final class AddShippingInfoTest extends TestCase
         ];
     }
 
-    private function setUpQuote(): Quote&MockObject
+    public function testUsesTheCartOfTheGivenCartIdInsteadOfTheSessionQuote(): void
+    {
+        $quote = $this->createQuote();
+        $method = $this->createMock(ShippingMethodInterface::class);
+        $method->method('getCarrierCode')->willReturn('flatrate');
+        $method->method('getMethodCode')->willReturn('flatrate');
+        $this->shippingMethodManagement->method('get')->with(42)->willReturn($method);
+        $this->cartRepository->expects($this->once())->method('get')->with(42)->willReturn($quote);
+        $this->checkoutSession->expects($this->never())->method('getQuote');
+        $this->cartItems->expects($this->once())->method('getByQuote')->with($quote)->willReturn([]);
+        $this->cartValue->expects($this->once())->method('getByQuote')->with($quote)->willReturn(10.0);
+
+        $event = $this->event->setCartId(42)->get();
+
+        $this->assertSame('flatrate_flatrate', $event['ecommerce']['shipping_tier']);
+    }
+
+    public function testReturnsNoEventWhenTheGivenCartIdDoesNotExist(): void
+    {
+        $this->cartRepository->method('get')->willThrowException(new NoSuchEntityException());
+        $this->checkoutSession->expects($this->never())->method('getQuote');
+
+        $this->assertSame([], $this->event->setCartId(42)->get());
+    }
+
+    private function createQuote(): Quote&MockObject
     {
         $quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
@@ -140,6 +169,13 @@ final class AddShippingInfoTest extends TestCase
             ->getMock();
         $quote->method('getId')->willReturn(42);
         $quote->setData('quote_currency_code', 'EUR');
+
+        return $quote;
+    }
+
+    private function setUpQuote(): Quote&MockObject
+    {
+        $quote = $this->createQuote();
         $this->checkoutSession->method('hasQuote')->willReturn(true);
         $this->checkoutSession->method('getQuote')->willReturn($quote);
 
@@ -149,8 +185,8 @@ final class AddShippingInfoTest extends TestCase
     private function assertShippingEvent(string $shippingTier): void
     {
         $items = [['item_id' => 'SKU-42', 'quantity' => 2]];
-        $this->cartValue->method('get')->willReturn(25.5);
-        $this->cartItems->method('get')->willReturn($items);
+        $this->cartValue->method('getByQuote')->willReturn(25.5);
+        $this->cartItems->method('getByQuote')->willReturn($items);
 
         $this->assertSame([
             'event' => 'add_shipping_info',
