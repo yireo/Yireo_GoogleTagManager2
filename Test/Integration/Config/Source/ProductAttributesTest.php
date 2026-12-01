@@ -30,5 +30,48 @@ class ProductAttributesTest extends TestCase
         self::assertArrayNotHasKey('multiselect_attribute', $optionsByCode);
         self::assertArrayNotHasKey('sku', $optionsByCode);
         self::assertArrayNotHasKey('name', $optionsByCode);
+        self::assertArrayNotHasKey('required_options', $optionsByCode);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Catalog/_files/dropdown_attribute.php
+     * @magentoDataFixture Magento/Catalog/_files/multiselect_attribute.php
+     */
+    public function testIncludesAttributesNotVisibleOnFrontWhenDisabledViaDi(): void
+    {
+        $optionsByCode = $this->getOptionsByCode(['onlyIncludeVisibleOnFront' => false]);
+
+        self::assertArrayHasKey('dropdown_attribute', $optionsByCode);
+        self::assertArrayHasKey('multiselect_attribute', $optionsByCode);
+        self::assertArrayNotHasKey('required_options', $optionsByCode);
+        $this->assertRequiredAttributesAreExcluded($optionsByCode);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Catalog/_files/multiselect_attribute.php
+     */
+    public function testIncludesAllAttributesWhenBothFiltersAreDisabledViaDi(): void
+    {
+        $optionsByCode = $this->getOptionsByCode([
+            'onlyIncludeVisible' => false,
+            'onlyIncludeVisibleOnFront' => false,
+        ]);
+
+        self::assertArrayHasKey('multiselect_attribute', $optionsByCode);
+        self::assertArrayHasKey('required_options', $optionsByCode);
+        $this->assertRequiredAttributesAreExcluded($optionsByCode);
+    }
+
+    private function getOptionsByCode(array $arguments): array
+    {
+        $productAttributes = Bootstrap::getObjectManager()->create(ProductAttributes::class, $arguments);
+        return array_column($productAttributes->toOptionArray(), null, 'value');
+    }
+
+    private function assertRequiredAttributesAreExcluded(array $optionsByCode): void
+    {
+        foreach (ProductAttributes::REQUIRED_ATTRIBUTES as $requiredAttribute) {
+            self::assertArrayNotHasKey($requiredAttribute, $optionsByCode);
+        }
     }
 }
