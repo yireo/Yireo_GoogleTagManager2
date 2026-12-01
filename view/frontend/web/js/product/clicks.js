@@ -6,18 +6,8 @@ define([
         const productPath = config.productPath || '.product-items a.product';
         $(productPath).click(function(event) {
             const debugClicks = window['YIREO_GOOGLETAGMANAGER2_DEBUG_CLICKS'] || false;
-            const $parent = $(this).closest('[id^=product-item-info_]');
-            if (!$parent) {
-                return;
-            }
-
-            const parentId = $parent.attr('id');
-            if (!parentId) {
-                return;
-            }
-
-            const regex = /_(\d+)$/;
-            const matches = parentId.match(regex);
+            const parentId = $(this).closest('[id^=product-item-info_]').attr('id');
+            const matches = parentId ? parentId.match(/^product-item-info_(\d+)$/) : null;
             if (!matches) {
                 return;
             }

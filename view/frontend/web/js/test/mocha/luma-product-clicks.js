@@ -77,4 +77,10 @@ describe('Luma product click tracking', function () {
 
         assert.deepStrictEqual(pushes, []);
     });
+
+    it('ignores a product-item-info_ wrapper id with a trailing suffix', function () {
+        clickProduct('<div id="product-item-info_42_7"><a class="product" href="/sample/">Sample</a></div>');
+
+        assert.deepStrictEqual(pushes, []);
+    });
 });
