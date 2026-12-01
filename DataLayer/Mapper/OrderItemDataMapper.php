@@ -17,6 +17,8 @@ use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
 class OrderItemDataMapper
 {
+    private const XML_PATH_USE_BASE_CURRENCY = 'googletagmanager2/settings/use_base_currency';
+
     private ProductDataMapper $productDataMapper;
     private ProductRepositoryInterface $productRepository;
     private PriceFormatter $priceFormatter;
@@ -52,12 +54,14 @@ class OrderItemDataMapper
     public function mapByOrderItem(OrderItemInterface $orderItem): array
     {
         /** @var OrderItem $orderItem */
+        $useBaseCurrency = $this->useBaseCurrency($orderItem);
+        $discount = $this->getDiscount($orderItem, $useBaseCurrency);
         $orderItemData = [
             'item_id' => $orderItem->getSku(),
             'item_name' => $orderItem->getName(),
-            'discount' => (float) $orderItem->getDiscountAmount(),
+            'discount' => $discount,
             'quantity' => (float) $orderItem->getQtyOrdered(),
-            'price' => $this->getPrice($orderItem)
+            'price' => $this->getPrice($orderItem, $useBaseCurrency, $discount)
         ];
 
         if ($orderItem->getProductType() == Configurable::TYPE_CODE) {
@@ -83,9 +87,11 @@ class OrderItemDataMapper
 
     /**
      * @param OrderItemInterface $orderItem
+     * @param bool $useBaseCurrency
+     * @param float $discount
      * @return float
      */
-    private function getPrice(OrderItemInterface $orderItem): float
+    private function getPrice(OrderItemInterface $orderItem, bool $useBaseCurrency, float $discount): float
     {
         $displayType = (int)$this->scopeConfig->getValue(
             Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE,
@@ -96,15 +102,36 @@ class OrderItemDataMapper
         switch ($displayType) {
             case Config::DISPLAY_TYPE_EXCLUDING_TAX:
             case Config::DISPLAY_TYPE_BOTH:
-                $price = $orderItem->getPrice();
+                $price = $useBaseCurrency ? $orderItem->getBasePrice() : $orderItem->getPrice();
                 break;
             case Config::DISPLAY_TYPE_INCLUDING_TAX:
             default:
-                $price = $orderItem->getPriceInclTax();
+                $price = $useBaseCurrency ? $orderItem->getBasePriceInclTax() : $orderItem->getPriceInclTax();
                 break;
         }
 
-        return $this->priceFormatter->format((float)$price);
+        return $this->priceFormatter->format((float)$price - $discount);
+    }
+
+    private function getDiscount(OrderItemInterface $orderItem, bool $useBaseCurrency): float
+    {
+        $qty = (float)$orderItem->getQtyOrdered();
+        if ($qty <= 0) {
+            return 0.0;
+        }
+
+        $discount = $useBaseCurrency ? $orderItem->getBaseDiscountAmount() : $orderItem->getDiscountAmount();
+
+        return $this->priceFormatter->format(abs((float)$discount) / $qty);
+    }
+
+    private function useBaseCurrency(OrderItemInterface $orderItem): bool
+    {
+        return (bool)$this->scopeConfig->getValue(
+            self::XML_PATH_USE_BASE_CURRENCY,
+            ScopeInterface::SCOPE_STORE,
+            $orderItem->getStoreId()
+        );
     }
 
     /**

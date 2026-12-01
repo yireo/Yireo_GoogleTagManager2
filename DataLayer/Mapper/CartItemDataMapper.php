@@ -99,7 +99,7 @@ class CartItemDataMapper
                 break;
             case Config::DISPLAY_TYPE_INCLUDING_TAX:
             default:
-                $price = $cartItem->getRowTotalInclTax() / $cartItem->getQty();
+                $price = ($cartItem->getRowTotalInclTax() - $cartItem->getDiscountAmount()) / $cartItem->getQty();
                 break;
         }
 
