@@ -1,6 +1,34 @@
+import {Page} from '@playwright/test';
 import {test, expect, configureGtm} from './gtm';
+import {DataLayer} from './data-layer';
 
 const product = {sku: 'gtm-product-event', name: 'GTM Product Event', price: 37.5, tax_class_id: 0};
+
+const tierPriceProduct = {
+    sku: 'gtm-tier-price',
+    name: 'GTM Tier Price Product',
+    price: 13,
+    tax_class_id: 0,
+    tier_prices: [{qty: 10, price: 3}, {qty: 20, price: 2}],
+};
+
+async function addToCartFromProductPage(page: Page, dataLayer: DataLayer, sku: string, quantity: number) {
+    await page.goto(`/${sku}.html`);
+    await dataLayer.event('view_item').toBePushed();
+    const qty = page.locator('input[name="qty"]:visible');
+    await qty.fill(String(quantity));
+    await qty.press('Tab');
+    const add = page.waitForResponse(response =>
+        response.request().method() === 'POST' && /\/checkout\/cart\/add(?:\/|$)/.test(new URL(response.url()).pathname));
+    await page.getByRole('button', {name: 'Add to Cart', exact: true}).click();
+    expect((await add).status()).toBeLessThan(400);
+    await dataLayer.event('add_to_cart').toBePushed();
+    await page.waitForLoadState('networkidle');
+
+    const events = await dataLayer.event('add_to_cart').all();
+    expect(events, 'One push per successful add-to-cart action').toHaveLength(1);
+    return events[0];
+}
 
 export function defineProductEventTests({title, configure, hyva = false}: {
     title: string;
@@ -46,5 +74,21 @@ export function defineProductEventTests({title, configure, hyva = false}: {
                 expect(event.get('ecommerce.value')).toBe(quantity * product.price);
             });
         }
+    });
+
+    test.describe(`${title}: tier prices`, () => {
+        test.beforeEach(async ({page}) => {
+            await configure(page, {product: tierPriceProduct});
+        });
+
+        test('add_to_cart uses the tier price of the cart line when adding the same product twice', async ({page, dataLayer}) => {
+            const first = await addToCartFromProductPage(page, dataLayer, tierPriceProduct.sku, 10);
+            first.expectItem({item_id: tierPriceProduct.sku, price: 3, quantity: 10});
+            expect(first.get('ecommerce.value')).toBe(30);
+
+            const second = await addToCartFromProductPage(page, dataLayer, tierPriceProduct.sku, 10);
+            second.expectItem({item_id: tierPriceProduct.sku, price: 2, quantity: 10});
+            expect(second.get('ecommerce.value')).toBe(20);
+        });
     });
 }
