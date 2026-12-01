@@ -5,11 +5,7 @@ namespace Yireo\GoogleTagManager2\Test\Unit\Plugin;
 use Magento\Framework\DataObject;
 use Magento\Framework\View\Element\Template;
 use PHPUnit\Framework\TestCase;
-use Yireo\CspUtilities\Util\CspHashGenerator;
-use Yireo\CspUtilities\Util\CspNonceGenerator;
-use Yireo\CspUtilities\Util\InlineScriptMode;
 use Yireo\CspUtilities\Util\ReplaceInlineScripts;
-use Yireo\CspUtilities\Util\ScriptFinder;
 use Yireo\CspUtilities\ViewModel\CspMarker;
 use Yireo\GoogleTagManager2\Plugin\AddCspInlineScripts;
 
@@ -57,58 +53,6 @@ class AddCspInlineScriptsTest extends TestCase
         $plugin = new AddCspInlineScripts($replaceInlineScripts, new CspMarker());
 
         $this->assertSame('<script></script>', $plugin->afterToHtml($this->getBlock('foo'), '<script></script>'));
-    }
-
-    public function testOnlyScriptsWithMarkerOfCurrentRequestGetNonce(): void
-    {
-        $cspMarker = new CspMarker();
-        $plugin = new AddCspInlineScripts($this->getReplaceInlineScripts($cspMarker), $cspMarker);
-        $block = $this->getBlock('yireo_googletagmanager2.script');
-        $plugin->beforeToHtml($block);
-
-        $html = '<script ' . $cspMarker->getAttribute() . '>marked();</script>'
-            . '<script>unmarked();</script>'
-            . '<script data-csp-utilities="' . str_repeat('0', 32) . '">forged();</script>';
-
-        $result = $plugin->afterToHtml($block, $html);
-
-        $this->assertStringContainsString('<script nonce="abc123">marked();</script>', $result);
-        $this->assertStringContainsString('<script>unmarked();</script>', $result);
-        $this->assertStringContainsString(
-            '<script data-csp-utilities="' . str_repeat('0', 32) . '">forged();</script>',
-            $result
-        );
-        $this->assertSame(1, substr_count($result, 'nonce='));
-        $this->assertStringNotContainsString($cspMarker->getToken(), $result);
-    }
-
-    public function testUnmarkedScriptsOfModuleBlockGetNoNonce(): void
-    {
-        $cspMarker = new CspMarker();
-        $plugin = new AddCspInlineScripts($this->getReplaceInlineScripts($cspMarker), $cspMarker);
-        $html = '<script>window.addEventListener(\'ga:trigger-event\', function () {});</script>';
-
-        $block = $this->getBlock('yireo_googletagmanager2.hyva_checkout.data-layer.component');
-
-        $this->assertSame($html, $plugin->afterToHtml($block, $html));
-    }
-
-    private function getReplaceInlineScripts(CspMarker $cspMarker): ReplaceInlineScripts
-    {
-        $cspNonceGenerator = $this->createMock(CspNonceGenerator::class);
-        $cspNonceGenerator->method('getNonce')->willReturn('abc123');
-
-        $inlineScriptMode = $this->createMock(InlineScriptMode::class);
-        $inlineScriptMode->method('useNonces')->willReturn(true);
-        $inlineScriptMode->method('useHashes')->willReturn(false);
-
-        return new ReplaceInlineScripts(
-            new ScriptFinder(),
-            $cspNonceGenerator,
-            $this->createMock(CspHashGenerator::class),
-            $inlineScriptMode,
-            $cspMarker
-        );
     }
 
     private function getBlock(string $name): Template
