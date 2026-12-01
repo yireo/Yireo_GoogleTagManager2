@@ -48,7 +48,7 @@ class AddPaymentInfo implements EventInterface
             'event' => 'add_payment_info',
             'ecommerce' => [
                 'currency' => $cart->getQuoteCurrencyCode(),
-                'value' => $this->priceFormatter->format((float)$cart->getSubtotal()),
+                'value' => $this->priceFormatter->format((float)$cart->getSubtotalWithDiscount()),
                 'coupon' => $cart->getCouponCode(),
                 'payment_method' => $this->paymentMethod,
                 'payment_type' => $this->paymentMethod,
