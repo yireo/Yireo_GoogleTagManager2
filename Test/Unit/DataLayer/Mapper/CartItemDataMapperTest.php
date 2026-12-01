@@ -116,6 +116,19 @@ final class CartItemDataMapperTest extends TestCase
         self::assertSame(10.0, $data['price']);
     }
 
+    public function testZeroQuantityDoesNotDivideByZero(): void
+    {
+        $item = $this->createItem(10.0);
+        $item->setData('qty', 0.0);
+        $item->method('getProduct')->willReturn($this->createMock(Product::class));
+        $data = $this->createMapper(Config::DISPLAY_TYPE_EXCLUDING_TAX)->mapByCartItem($item);
+
+        self::assertSame(0.0, $data['price_excl_tax']);
+        self::assertSame(0.0, $data['price_incl_tax']);
+        self::assertSame(0.0, $data['price']);
+        self::assertSame(0.0, $data['discount']);
+    }
+
     private function createItem(float $discount): Item&MockObject
     {
         $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()

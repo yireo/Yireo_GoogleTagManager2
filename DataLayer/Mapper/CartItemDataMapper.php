@@ -67,8 +67,8 @@ class CartItemDataMapper
             'item_name' => $cartItem->getName(),
             'order_item_id' => $cartItem->getItemId(),
             'quantity' => (float) $cartItem->getQty(),
-            'price_excl_tax' => $cartItem->getRowTotal() / $cartItem->getQty(),
-            'price_incl_tax' => $cartItem->getRowTotalInclTax() / $cartItem->getQty(),
+            'price_excl_tax' => $this->getUnitAmount($cartItem, (float)$cartItem->getRowTotal()),
+            'price_incl_tax' => $this->getUnitAmount($cartItem, (float)$cartItem->getRowTotalInclTax()),
             'price' => $this->getPrice($cartItem),
             'discount' => $this->getPriceDiscount($cartItem)
         ]);
@@ -83,26 +83,28 @@ class CartItemDataMapper
      */
     private function getPrice(CartItem $cartItem): float
     {
-        $qty = (float)$cartItem->getQty();
-        if ($qty <= 0) {
-            return 0.0;
-        }
-
         $rowTotal = $this->itemPriceResolver->includesTax($cartItem->getStoreId())
             ? $cartItem->getRowTotalInclTax()
             : $cartItem->getRowTotal();
 
-        return $this->priceFormatter->format(((float)$rowTotal - (float)$cartItem->getDiscountAmount()) / $qty);
+        return $this->priceFormatter->format(
+            $this->getUnitAmount($cartItem, (float)$rowTotal - (float)$cartItem->getDiscountAmount())
+        );
     }
 
     private function getPriceDiscount(CartItem $cartItem): float
+    {
+        return $this->priceFormatter->format($this->getUnitAmount($cartItem, (float)$cartItem->getDiscountAmount()));
+    }
+
+    private function getUnitAmount(CartItem $cartItem, float $rowAmount): float
     {
         $qty = (float)$cartItem->getQty();
         if ($qty <= 0) {
             return 0.0;
         }
 
-        return $this->priceFormatter->format((float)$cartItem->getDiscountAmount() / $qty);
+        return $rowAmount / $qty;
     }
 
     /**
