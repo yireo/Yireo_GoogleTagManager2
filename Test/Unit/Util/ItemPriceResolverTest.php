@@ -33,6 +33,9 @@ final class ItemPriceResolverTest extends TestCase
             'excluding tax, excluding tax' => [ItemPriceTaxMode::EXCLUDING_TAX, TaxConfig::DISPLAY_TYPE_EXCLUDING_TAX, false],
             'excluding tax, including tax' => [ItemPriceTaxMode::EXCLUDING_TAX, TaxConfig::DISPLAY_TYPE_INCLUDING_TAX, false],
             'excluding tax, both' => [ItemPriceTaxMode::EXCLUDING_TAX, TaxConfig::DISPLAY_TYPE_BOTH, false],
+            'including tax, excluding tax' => [ItemPriceTaxMode::INCLUDING_TAX, TaxConfig::DISPLAY_TYPE_EXCLUDING_TAX, true],
+            'including tax, including tax' => [ItemPriceTaxMode::INCLUDING_TAX, TaxConfig::DISPLAY_TYPE_INCLUDING_TAX, true],
+            'including tax, both' => [ItemPriceTaxMode::INCLUDING_TAX, TaxConfig::DISPLAY_TYPE_BOTH, true],
         ];
     }
 }

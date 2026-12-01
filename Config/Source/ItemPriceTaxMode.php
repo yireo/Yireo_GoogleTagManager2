@@ -8,6 +8,7 @@ class ItemPriceTaxMode implements OptionSourceInterface
 {
     public const DISPLAY = 'display';
     public const EXCLUDING_TAX = 'excl';
+    public const INCLUDING_TAX = 'incl';
 
     public function toOptionArray(): array
     {
@@ -19,6 +20,10 @@ class ItemPriceTaxMode implements OptionSourceInterface
             [
                 'value' => self::EXCLUDING_TAX,
                 'label' => __('Always excluding tax (recommended for GA4)'),
+            ],
+            [
+                'value' => self::INCLUDING_TAX,
+                'label' => __('Always including tax'),
             ],
         ];
     }

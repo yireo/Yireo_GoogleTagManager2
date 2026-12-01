@@ -171,7 +171,7 @@
                 <field id="item_price_tax_mode" type="select" translate="label comment" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Tax in item prices</label>
                     <source_model>Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode</source_model>
-                    <comment>Whether the price of items (in events like add_to_cart, view_cart, begin_checkout and purchase) includes tax. "Follow the tax display setting" uses the setting "Display Product Prices In Catalog" of the Tax configuration. "Always excluding tax" makes the item prices match the event value, which never includes tax. Note that when "Apply Discount On Prices" includes tax, the discount still includes tax.</comment>
+                    <comment>Whether the price of items (in events like view_item, view_item_list, add_to_cart, view_cart, begin_checkout and purchase) includes tax. "Follow the tax display setting" uses the setting "Display Product Prices In Catalog" of the Tax configuration. "Always excluding tax" makes the item prices match the event value, which never includes tax. "Always including tax" adds tax to item prices, also when the catalog shows prices excluding tax. Note that when "Apply Discount On Prices" includes tax, the discount still includes tax.</comment>
                     <depends>
                         <field id="enabled">1</field>
                     </depends>

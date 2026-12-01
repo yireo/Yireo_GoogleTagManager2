@@ -30,6 +30,10 @@ class ItemPriceResolver
             return false;
         }
 
+        if ($mode === ItemPriceTaxMode::INCLUDING_TAX) {
+            return true;
+        }
+
         $displayType = (int)$this->scopeConfig->getValue(
             TaxConfig::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE,
             ScopeInterface::SCOPE_STORE,
