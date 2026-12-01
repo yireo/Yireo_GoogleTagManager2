@@ -303,7 +303,10 @@ class Config implements ArgumentInterface
             return [];
         }
 
-        return explode(',', (string)$this->getModuleConfigValue('order_states_for_purchase_event'));
+        $orderStates = explode(',', (string)$this->getModuleConfigValue('order_states_for_purchase_event'));
+        $orderStates = array_map(fn ($orderState) => trim($orderState, " \f\n\r\t\v\x00"), $orderStates);
+
+        return array_values(array_filter($orderStates));
     }
 
     /**
