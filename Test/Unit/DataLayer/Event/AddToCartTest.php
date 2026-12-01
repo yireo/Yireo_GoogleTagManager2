@@ -6,9 +6,12 @@ use Magento\Catalog\Model\Product;
 use Magento\Quote\Model\Quote\Item as CartItem;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Magento\Catalog\Model\Product\Configuration\Item\Option\OptionInterface;
+use Yireo\GoogleTagManager2\Config\Config;
 use Yireo\GoogleTagManager2\DataLayer\Event\AddToCart;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Tag\CurrencyCode;
+use Yireo\GoogleTagManager2\Util\ConfigurableItemVariant;
 use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
@@ -98,16 +101,56 @@ final class AddToCartTest extends TestCase
         ];
     }
 
-    private function createEvent(): AddToCart
+    /**
+     * @dataProvider provideConfigurableItemIdModes
+     */
+    public function testAddsVariantOfConfigurableProduct(bool $useParent, string $itemId): void
     {
-        $product = $this->createMock(Product::class);
+        $product = $this->getMockBuilder(Product::class)->disableOriginalConstructor()
+            ->onlyMethods(['getCustomOption', 'getSku'])->getMock();
+        $product->setData(['type_id' => 'configurable', 'sku' => 'SKU-42']);
+        $product->method('getCustomOption')->with('simple_product')
+            ->willReturn($this->createMock(OptionInterface::class));
+        $product->method('getSku')->willReturn('SKU-42-BLUE');
+
+        $item = $this->createEvent($product, $useParent)->get()['ecommerce']['items'][0];
+
+        $this->assertSame($itemId, $item['item_id']);
+        $this->assertSame('SKU-42-BLUE', $item['item_variant']);
+    }
+
+    public static function provideConfigurableItemIdModes(): array
+    {
+        return [
+            'variant mode' => [false, 'SKU-42-BLUE'],
+            'parent mode' => [true, 'SKU-42'],
+        ];
+    }
+
+    public function testDoesNotAddVariantToSimpleProduct(): void
+    {
+        $this->assertArrayNotHasKey('item_variant', $this->createEvent(null, true)->get()['ecommerce']['items'][0]);
+    }
+
+    private function createEvent(?Product $product = null, bool $useParent = false): AddToCart
+    {
+        $mappedItemId = $product ? 'SKU-42-BLUE' : 'SKU-42';
+        $product = $product ?? $this->createMock(Product::class);
         $mapper = $this->createMock(ProductDataMapper::class);
         $mapper->expects($this->once())->method('mapByProduct')->with($this->identicalTo($product))
-            ->willReturn(['item_id' => 'SKU-42', 'price' => 12.25, 'quantity' => 99]);
+            ->willReturn(['item_id' => $mappedItemId, 'price' => 12.25, 'quantity' => 99]);
         $currencyCode = $this->createMock(CurrencyCode::class);
         $currencyCode->method('get')->willReturn('EUR');
+        $config = $this->createMock(Config::class);
+        $config->method('useParentSkuForConfigurableItemId')->willReturn($useParent);
 
-        $event = new AddToCart($mapper, $currencyCode, new PriceFormatter(), $this->itemPriceResolver);
+        $event = new AddToCart(
+            $mapper,
+            $currencyCode,
+            new PriceFormatter(),
+            $this->itemPriceResolver,
+            new ConfigurableItemVariant($config)
+        );
         $this->assertSame($event, $event->setProduct($product));
 
         return $event;

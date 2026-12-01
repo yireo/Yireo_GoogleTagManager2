@@ -176,6 +176,14 @@
                         <field id="enabled">1</field>
                     </depends>
                 </field>
+                <field id="configurable_item_id" type="select" translate="label comment" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Item ID of configurable products</label>
+                    <source_model>Yireo\GoogleTagManager2\Config\Source\ConfigurableItemId</source_model>
+                    <comment>Which SKU to use as item_id for a configurable product in events like add_to_cart, view_cart, begin_checkout, remove_from_cart and purchase. The SKU of the chosen variant is always added as item_variant. Changing this setting affects how items are grouped in your existing GA4 reports.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
                 <field id="max_transaction_value" translate="label" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Maximum Transaction Value</label>
                     <comment>Maximum transaction value for purchase events. When an order value exceeds this amount, the transaction_value_adjusted field will be capped at this value. Leave empty or 0 to disable.</comment>

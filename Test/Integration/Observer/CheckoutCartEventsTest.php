@@ -10,6 +10,7 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
+use Yireo\GoogleTagManager2\DataLayer\Mapper\CartItemDataMapper;
 use Yireo\GoogleTagManager2\SessionDataProvider\CheckoutSessionDataProvider;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\GetCheckoutQuote;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\GetProduct;
@@ -97,6 +98,55 @@ final class CheckoutCartEventsTest extends PageTestCase
         $second = $this->addToCart($params);
         self::assertEquals(2, $second['ecommerce']['items'][0]['price']);
         self::assertEquals(20, $second['ecommerce']['value']);
+    }
+
+    /**
+     * @magentoDataFixture Magento/ConfigurableProduct/_files/product_configurable.php
+     */
+    public function testConfigurableVariantIsAddedAsItemVariantByDefault(): void
+    {
+        $this->assertConfigurableItemIdentifiers('simple_10');
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/configurable_item_id parent
+     * @magentoDataFixture Magento/ConfigurableProduct/_files/product_configurable.php
+     */
+    public function testConfigurableParentSkuIsItemIdWhenConfigured(): void
+    {
+        $this->assertConfigurableItemIdentifiers('configurable');
+    }
+
+    private function assertConfigurableItemIdentifiers(string $expectedItemId): void
+    {
+        $product = $this->getProductBySku('configurable');
+        $child = $this->getProductBySku('simple_10');
+        $attributeId = (int)$this->objectManager->get(EavConfig::class)
+            ->getAttribute('catalog_product', 'test_configurable')->getId();
+
+        $addEvent = $this->addToCart([
+            'product' => $product->getId(),
+            'super_attribute' => [$attributeId => $child->getData('test_configurable')],
+            'qty' => '1',
+        ]);
+        self::assertSame($expectedItemId, $addEvent['ecommerce']['items'][0]['item_id']);
+        self::assertSame('simple_10', $addEvent['ecommerce']['items'][0]['item_variant']);
+
+        $quote = $this->objectManager->get(Session::class)->getQuote();
+        $items = $quote->getAllVisibleItems();
+        self::assertCount(1, $items);
+        $item = reset($items);
+        $cartItemData = $this->objectManager->get(CartItemDataMapper::class)->mapByCartItem($item);
+        self::assertSame($expectedItemId, $cartItemData['item_id']);
+        self::assertSame('simple_10', $cartItemData['item_variant']);
+        self::assertSame('simple_10', $cartItemData['item_sku']);
+
+        $provider = $this->objectManager->get(CheckoutSessionDataProvider::class);
+        $provider->clear();
+        $quote->removeItem($item->getId());
+        $removeEvent = $provider->get()['remove_from_cart_event'] ?? [];
+        self::assertSame($expectedItemId, $removeEvent['ecommerce']['items'][0]['item_id'] ?? null);
+        self::assertSame('simple_10', $removeEvent['ecommerce']['items'][0]['item_variant'] ?? null);
     }
 
     private function startNewRequest(): void

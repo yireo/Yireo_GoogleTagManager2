@@ -9,6 +9,7 @@ use Magento\Quote\Model\Quote\Item as CartItem;
 use Yireo\GoogleTagManager2\Api\Data\EventInterface;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Tag\CurrencyCode;
+use Yireo\GoogleTagManager2\Util\ConfigurableItemVariant;
 use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 
@@ -18,6 +19,7 @@ class AddToCart implements EventInterface
     private CurrencyCode $currencyCode;
     private PriceFormatter $priceFormatter;
     private ItemPriceResolver $itemPriceResolver;
+    private ConfigurableItemVariant $configurableItemVariant;
     private ?Product $product = null;
     private ?CartItem $cartItem = null;
     private int $qty = 1;
@@ -27,17 +29,20 @@ class AddToCart implements EventInterface
      * @param CurrencyCode $currencyCode
      * @param PriceFormatter $priceFormatter
      * @param ItemPriceResolver $itemPriceResolver
+     * @param ConfigurableItemVariant $configurableItemVariant
      */
     public function __construct(
         ProductDataMapper $productDataMapper,
         CurrencyCode $currencyCode,
         PriceFormatter $priceFormatter,
-        ItemPriceResolver $itemPriceResolver
+        ItemPriceResolver $itemPriceResolver,
+        ConfigurableItemVariant $configurableItemVariant
     ) {
         $this->productDataMapper = $productDataMapper;
         $this->currencyCode = $currencyCode;
         $this->priceFormatter = $priceFormatter;
         $this->itemPriceResolver = $itemPriceResolver;
+        $this->configurableItemVariant = $configurableItemVariant;
     }
 
     /**
@@ -50,6 +55,7 @@ class AddToCart implements EventInterface
         $qty = ($this->qty > 0) ? $this->qty : 1;
 
         $itemData = $this->productDataMapper->mapByProduct($this->product);
+        $itemData = $this->configurableItemVariant->applyByProduct($this->product, $itemData);
         $itemData['quantity'] = $qty;
 
         $cartItemPrice = $this->getCartItemPrice();

@@ -12,7 +12,9 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\CartItemDataMapper;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\ProductDataMapper;
+use Yireo\GoogleTagManager2\Config\Config as GtmConfig;
 use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
+use Yireo\GoogleTagManager2\Util\ConfigurableItemVariant;
 use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 use Yireo\GoogleTagManager2\Util\ProductProvider;
@@ -129,10 +131,58 @@ final class CartItemDataMapperTest extends TestCase
         self::assertSame(0.0, $data['discount']);
     }
 
-    private function createItem(float $discount): Item&MockObject
+    /**
+     * @dataProvider provideConfigurableItemIdModes
+     */
+    public function testAddsVariantOfConfigurableCartItemBeforeDataLayerMapping(bool $useParent, string $itemId): void
+    {
+        $product = $this->createMock(Product::class);
+        $product->method('getData')->with('sku')->willReturn('shirt');
+        $item = $this->createItem(0.0, 'configurable');
+        $item->setData('sku', 'shirt-blue');
+        $item->method('getProduct')->willReturn($product);
+        $this->productMapper->method('mapByProduct')->willReturn(['item_id' => 'shirt-blue']);
+
+        $data = $this->createMapper(
+            Config::DISPLAY_TYPE_EXCLUDING_TAX,
+            false,
+            ItemPriceTaxMode::DISPLAY,
+            $useParent,
+            ['gtm_item_id' => 'item_id']
+        )->mapByCartItem($item);
+
+        self::assertSame($itemId, $data['item_id']);
+        self::assertSame($itemId, $data['gtm_item_id']);
+        self::assertSame('shirt-blue', $data['item_variant']);
+        self::assertSame('shirt-blue', $data['item_sku']);
+    }
+
+    public static function provideConfigurableItemIdModes(): array
+    {
+        return [
+            'variant mode' => [false, 'shirt-blue'],
+            'parent mode' => [true, 'shirt'],
+        ];
+    }
+
+    public function testDoesNotAddVariantToSimpleCartItem(): void
+    {
+        $item = $this->createItem(0.0);
+        $item->method('getProduct')->willReturn($this->createMock(Product::class));
+        $this->productMapper->method('mapByProduct')->willReturn(['item_id' => 'sku-1']);
+
+        $data = $this->createMapper(Config::DISPLAY_TYPE_EXCLUDING_TAX, false, ItemPriceTaxMode::DISPLAY, true)
+            ->mapByCartItem($item);
+
+        self::assertSame('sku-1', $data['item_id']);
+        self::assertArrayNotHasKey('item_variant', $data);
+    }
+
+    private function createItem(float $discount, string $productType = 'simple'): Item&MockObject
     {
         $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()
-            ->onlyMethods(['getProduct'])->getMock();
+            ->onlyMethods(['getProduct', 'getProductType'])->getMock();
+        $item->method('getProductType')->willReturn($productType);
         $item->setData([
             'sku' => 'sku-1',
             'name' => 'Storefront name',
@@ -150,8 +200,13 @@ final class CartItemDataMapperTest extends TestCase
     private function createMapper(
         int $displayType,
         bool $useProductProvider = false,
-        string $taxMode = ItemPriceTaxMode::DISPLAY
+        string $taxMode = ItemPriceTaxMode::DISPLAY,
+        bool $useParent = false,
+        array $dataLayerMapping = []
     ): CartItemDataMapper {
+        $gtmConfig = $this->createMock(GtmConfig::class);
+        $gtmConfig->method('useParentSkuForConfigurableItemId')->willReturn($useParent);
+
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnMap([
             [Config::CONFIG_XML_PATH_PRICE_DISPLAY_TYPE, ScopeInterface::SCOPE_STORE, 3, $displayType],
@@ -163,7 +218,9 @@ final class CartItemDataMapperTest extends TestCase
             $this->productProvider,
             new PriceFormatter(),
             new ItemPriceResolver($scopeConfig),
-            $useProductProvider
+            new ConfigurableItemVariant($gtmConfig),
+            $useProductProvider,
+            $dataLayerMapping
         );
     }
 }

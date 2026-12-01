@@ -9,6 +9,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Yireo\GoogleTagManager2\Config\Source\ConfigurableItemId;
 use Yireo\GoogleTagManager2\Config\Source\ItemPriceTaxMode;
 use Yireo\GoogleTagManager2\Config\Source\ViewCartOccurancesOptions;
 
@@ -327,6 +328,11 @@ class Config implements ArgumentInterface
     public function getItemPriceTaxMode(): string
     {
         return (string)$this->getModuleConfigValue('item_price_tax_mode', ItemPriceTaxMode::DISPLAY);
+    }
+
+    public function useParentSkuForConfigurableItemId(): bool
+    {
+        return $this->getModuleConfigValue('configurable_item_id') === ConfigurableItemId::PARENT;
     }
 
     /**

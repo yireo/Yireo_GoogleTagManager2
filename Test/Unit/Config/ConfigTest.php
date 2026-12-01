@@ -229,6 +229,18 @@ class ConfigTest extends TestCase
         $this->assertTrue($this->getTarget()->includeShippingInAdjustedValue());
     }
 
+    public function testUseParentSkuForConfigurableItemId()
+    {
+        $this->setScopeConfigValue('configurable_item_id', null);
+        $this->assertFalse($this->getTarget()->useParentSkuForConfigurableItemId());
+
+        $this->setScopeConfigValue('configurable_item_id', 'variant');
+        $this->assertFalse($this->getTarget()->useParentSkuForConfigurableItemId());
+
+        $this->setScopeConfigValue('configurable_item_id', 'parent');
+        $this->assertTrue($this->getTarget()->useParentSkuForConfigurableItemId());
+    }
+
     /**
      * @return Config
      */

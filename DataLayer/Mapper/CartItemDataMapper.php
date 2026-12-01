@@ -7,6 +7,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Model\Quote\Item as CartItem;
 use Yireo\GoogleTagManager2\Api\Data\CartItemTagInterface;
 use Yireo\GoogleTagManager2\Api\Data\TagInterface;
+use Yireo\GoogleTagManager2\Util\ConfigurableItemVariant;
 use Yireo\GoogleTagManager2\Util\ItemPriceResolver;
 use Yireo\GoogleTagManager2\Util\PriceFormatter;
 use Yireo\GoogleTagManager2\Util\ProductProvider;
@@ -17,6 +18,7 @@ class CartItemDataMapper
     private ProductProvider $productProvider;
     private PriceFormatter $priceFormatter;
     private ItemPriceResolver $itemPriceResolver;
+    private ConfigurableItemVariant $configurableItemVariant;
     private bool $useProductProvider = false;
     private array $dataLayerMapping;
 
@@ -26,12 +28,16 @@ class CartItemDataMapper
      * @param ProductProvider $productProvider
      * @param PriceFormatter $priceFormatter
      * @param ItemPriceResolver $itemPriceResolver
+     * @param ConfigurableItemVariant $configurableItemVariant
+     * @param bool $useProductProvider
+     * @param array $dataLayerMapping
      */
     public function __construct(
         ProductDataMapper $productDataMapper,
         ProductProvider $productProvider,
         PriceFormatter $priceFormatter,
         ItemPriceResolver $itemPriceResolver,
+        ConfigurableItemVariant $configurableItemVariant,
         bool $useProductProvider = false,
         array $dataLayerMapping = []
     ) {
@@ -39,6 +45,7 @@ class CartItemDataMapper
         $this->productProvider = $productProvider;
         $this->priceFormatter = $priceFormatter;
         $this->itemPriceResolver = $itemPriceResolver;
+        $this->configurableItemVariant = $configurableItemVariant;
         $this->useProductProvider = $useProductProvider;
         $this->dataLayerMapping = $dataLayerMapping;
     }
@@ -73,6 +80,7 @@ class CartItemDataMapper
             'discount' => $this->getPriceDiscount($cartItem)
         ]);
 
+        $cartItemData = $this->configurableItemVariant->applyByCartItem($cartItem, $cartItemData);
         $cartItemData = $this->parseDataLayerMapping($cartItem, $cartItemData);
         return $cartItemData;
     }
