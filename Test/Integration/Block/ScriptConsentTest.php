@@ -133,4 +133,22 @@ class ScriptConsentTest extends PageTestCase
         $this->assertNotFalse($gtmLoaderPosition, 'GTM loader not found');
         $this->assertLessThan($gtmLoaderPosition, $consentPosition, 'Consent default is output after the GTM loader');
     }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/enabled 1
+     * @magentoConfigFixture current_store googletagmanager2/settings/id GTM-TEST
+     * @magentoConfigFixture current_store googletagmanager2/consent/enabled 1
+     */
+    public function testConsentScriptsOnlyUseGuardedLocalStorage()
+    {
+        $this->dispatch('/');
+        $body = $this->getResponse()->getBody();
+
+        $this->assertStringContainsString('function yireoGoogleTagManager2StorageGet(', $body);
+        $this->assertStringContainsString('function yireoGoogleTagManager2StorageSet(', $body);
+        $this->assertDoesNotMatchRegularExpression(
+            '/localStorage\.(getItem|setItem)\(\'yireoGoogleTagManager2/',
+            $body
+        );
+    }
 }

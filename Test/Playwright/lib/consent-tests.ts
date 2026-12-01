@@ -166,6 +166,40 @@ export function defineConsentTests(options: {
             await expect(consent.banner).toBeVisible();
         });
 
+        test('denies everything when the stored consent choice is corrupted', async function ({page}) {
+            await page.addInitScript(() => {
+                window.localStorage.setItem('yireoGoogleTagManager2ConsentModes', '{bad');
+            });
+            await open(page);
+
+            await consent.expectCommand('default', {necessary: true, analytics: false, preferences: false, marketing: false});
+        });
+
+        test('keeps consent working when localStorage is unavailable', async function ({page}) {
+            const granted = {necessary: true, analytics: true, preferences: false, marketing: false};
+            await page.addInitScript(() => {
+                const fail = function () {
+                    throw new DOMException('The operation is insecure.', 'SecurityError');
+                };
+                Storage.prototype.getItem = fail;
+                Storage.prototype.setItem = fail;
+            });
+            await open(page);
+
+            await consent.expectCommand('default', {necessary: true, analytics: false, preferences: false, marketing: false});
+            await expect(consent.banner).toBeVisible();
+
+            await page.evaluate(() => (window as any).yireoGoogleTagManager2SetConsent({analytics: true}));
+
+            await consent.expectCommand('update', granted);
+            const cookie = (await page.context().cookies()).find(cookie => cookie.name === 'yireo_gtm2_consent');
+            expect(JSON.parse(decodeURIComponent(cookie?.value ?? '{}'))).toEqual({analytics: true, marketing: false, preferences: false});
+
+            const magentoStorageFallbackError = 'Cannot set property localStorage of #<Window> which has only a getter';
+            consent.pageErrors.splice(0, consent.pageErrors.length,
+                ...consent.pageErrors.filter(error => error !== magentoStorageFallbackError));
+        });
+
         test('links to the privacy statement when configured', async function ({page}) {
             await open(page, {'googletagmanager2/consent/privacy_statement_url': '/privacy-policy'});
 
