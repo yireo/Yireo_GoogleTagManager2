@@ -152,10 +152,18 @@
                         <field id="serverside_enabled">1</field>
                     </depends>
                 </field>
-                <field id="order_states_for_purchase_event" type="multiselect" translate="label" sortOrder="32" showInDefault="1" showInWebsite="1" showInStore="1">
+                <field id="order_states_filter_browser" type="select" translate="label" sortOrder="32" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Apply order states to browser purchase event</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Only trigger the browser purchase event for the configured order states, also without a custom GTM container URL. Note that an order that is skipped will not trigger a browser purchase event later on, even if its state changes afterwards.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="order_states_for_purchase_event" type="multiselect" translate="label" sortOrder="33" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Orders states for purchase event</label>
                     <source_model>Yireo\GoogleTagManager2\Config\Source\OrderStateOptions</source_model>
-                    <comment>Order states at which to trigger the purchase event. This is used by the setting "Custom GTM container URL" and by the server-side purchase trigger "When the order reaches one of the configured order states". When neither is used, the purchase event is triggered at any state.</comment>
+                    <comment>Order states at which to trigger the purchase event. This is used by the settings "Custom GTM container URL" and "Apply order states to browser purchase event" and by the server-side purchase trigger "When the order reaches one of the configured order states". When neither is used, the purchase event is triggered at any state.</comment>
                     <depends>
                         <field id="enabled">1</field>
                     </depends>

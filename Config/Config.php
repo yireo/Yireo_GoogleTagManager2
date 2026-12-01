@@ -297,9 +297,15 @@ class Config implements ArgumentInterface
         return rtrim($url, '/');
     }
 
+    public function filterBrowserPurchaseByOrderState(): bool
+    {
+        return $this->hasServerSideTracking()
+            || (bool)$this->getModuleConfigValue('order_states_filter_browser', 0);
+    }
+
     public function getOrderStatesForPurchaseEvent(): array
     {
-        if (false === $this->hasServerSideTracking()) {
+        if (false === $this->filterBrowserPurchaseByOrderState()) {
             return [];
         }
 

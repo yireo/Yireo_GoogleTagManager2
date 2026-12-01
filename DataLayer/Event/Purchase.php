@@ -136,8 +136,8 @@ class Purchase implements EventInterface
             return true;
         }
 
-        return $this->config->hasServerSideTracking()
-            && false === in_array($order->getState(), $this->getOrderStates());
+        return $this->config->filterBrowserPurchaseByOrderState()
+            && false === in_array($order->getState(), $this->getOrderStates(), true);
     }
 
     private function getOrder(): ?OrderInterface
