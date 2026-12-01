@@ -545,6 +545,9 @@ Make sure that both Google Analytics and Google Tag Manager are properly configu
 ### Revenue is not showing up
 Sometimes it is reported to us that with our module, revenue does not show up properly in the GA panel. With all reports so far, this turned out to be an incorrect revenue setting in GA panel, instead of something related to this Magento module. Note that the responsibility of this module is to deliver a `purchase` event. If that `purchase` event is showing in GA properly, then the job of this module is done. However, it is the responsibility of GA to calculate the right revenue from all purchases.
 
+### How to add new customer data for Google Ads new customer acquisition?
+Enable the setting **Include New Customer Data** to add `ecommerce.new_customer` (boolean) and `ecommerce.customer_lifetime_value` (net total of all previous non-canceled orders of the customer, in base currency) to the `purchase` event, also for server-side tracking. This is only done for logged-in customers: Guest orders are skipped, because matching guests by email would allow anyone to reveal the order history of another email address and would be slow on large shops. In GTM, use the Data Layer Variables `ecommerce.new_customer` and `ecommerce.customer_lifetime_value` in your Google Ads conversion tag.
+
 ### How to extend upon the Data Layer created by this module?
 The main methodology for this module to generate its Data Layer by using the XML layout. The block with name `yireo_googletagmanager2.data-layer` contains a `data-layer` argument that could be modified and extended with other XML layout files.
 
