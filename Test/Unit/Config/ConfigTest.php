@@ -163,6 +163,29 @@ class ConfigTest extends TestCase
         ];
     }
 
+    #[DataProvider('getOrderStatesForPurchaseEventProvider')]
+    public function testGetOrderStatesForPurchaseEvent(int $serverSide, int $filterBrowser, ?string $states, array $expected)
+    {
+        $this->setScopeConfigValue('serverside_enabled', $serverSide);
+        $this->setScopeConfigValue('order_states_filter_browser', $filterBrowser);
+        $this->setScopeConfigValue('order_states_for_purchase_event', $states);
+        $this->assertSame($expected, $this->getTarget()->getOrderStatesForPurchaseEvent());
+        $this->assertSame($serverSide || $filterBrowser, $this->getTarget()->filterBrowserPurchaseByOrderState());
+    }
+
+    public static function getOrderStatesForPurchaseEventProvider(): array
+    {
+        return [
+            [0, 0, 'processing,complete', []],
+            [1, 0, 'processing,complete', ['processing', 'complete']],
+            [0, 1, 'processing,complete', ['processing', 'complete']],
+            [1, 1, 'processing, complete', ['processing', 'complete']],
+            [0, 1, '', []],
+            [0, 1, null, []],
+            [1, 0, 'processing,,', ['processing']],
+        ];
+    }
+
     #[DataProvider('getEnvironmentQueryProvider')]
     public function testGetEnvironmentQuery($auth, $preview, string $expected)
     {

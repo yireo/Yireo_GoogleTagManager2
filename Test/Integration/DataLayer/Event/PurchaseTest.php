@@ -4,9 +4,12 @@ namespace Yireo\GoogleTagManager2\Test\Integration\DataLayer\Event;
 
 use Magento\Catalog\Model\Product;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\App\ObjectManager;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Model\Order;
+use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Event\Purchase;
 
@@ -52,6 +55,53 @@ class PurchaseTest extends TestCase
 
         $this->assertNotEmpty($data);
         $this->assertCount(1, $data['ecommerce']['items']);
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/serverside_enabled 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/order_states_filter_browser 1
+     * @magentoConfigFixture current_store googletagmanager2/settings/order_states_for_purchase_event processing,complete
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testCanceledOrderIsSuppressedWhenBrowserFilterIsEnabled(): void
+    {
+        $this->assertSame([], $this->getPurchaseDataForState(Order::STATE_CANCELED));
+        $this->assertNotEmpty($this->getPurchaseDataForState(Order::STATE_PROCESSING));
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/serverside_enabled 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/order_states_filter_browser 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/order_states_for_purchase_event processing,complete
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testCanceledOrderIsNotSuppressedWhenBrowserFilterIsDisabled(): void
+    {
+        $this->assertNotEmpty($this->getPurchaseDataForState(Order::STATE_CANCELED));
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/serverside_enabled 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/order_states_filter_browser 1
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testEmptyOrderStatesFallBackToDefaultStates(): void
+    {
+        ObjectManager::getInstance()->get(MutableScopeConfigInterface::class)->setValue(
+            'googletagmanager2/settings/order_states_for_purchase_event',
+            '',
+            ScopeInterface::SCOPE_STORE,
+            'default'
+        );
+
+        $this->assertNotEmpty($this->getPurchaseDataForState(Order::STATE_PROCESSING));
+        $this->assertSame([], $this->getPurchaseDataForState(Order::STATE_CANCELED));
     }
 
     /**
@@ -192,6 +242,16 @@ class PurchaseTest extends TestCase
         $this->assertSame(2.0, $item['discount']);
         $this->assertSame(8.0, $item['price']);
         $this->assertSame($ecommerce['value'], $item['price'] * $item['quantity']);
+    }
+
+    private function getPurchaseDataForState(string $state): array
+    {
+        $order = $this->getOrder();
+        $order->setState($state);
+
+        $purchaseEvent = ObjectManager::getInstance()->create(Purchase::class);
+
+        return $purchaseEvent->setOrder($order)->get();
     }
 
     private function getEcommerceDataWithCoupon(): array
