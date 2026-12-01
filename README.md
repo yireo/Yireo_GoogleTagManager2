@@ -27,9 +27,7 @@
 ![Hyvä Themes compatible](https://img.shields.io/badge/Hyv%C3%A4%20Themes-compatible-blue?style=flat)
 
 ## Requirements
-Supported versions: Magento 2.3.7 or higher and 2.4.1 or higher (partially because of the requirement for PHP 7.4 or PHP 8.1).
-
-See `composer.json` for other requirements.
+See the Magento and PHP version badges at the top of this README for the supported versions. See `composer.json` for other requirements.
 
 ## Additional modules
 - [Yireo_GoogleTagManager2LokiCheckout](https://github.com/yireo/Yireo_GoogleTagManager2LokiCheckout) - integration with Loki Checkout;
@@ -504,7 +502,7 @@ This frontend extension will be completely replaced by React or Vue functionalit
 ### Does this extension work together with Hyvä?
 Yes, this extension ships with native JavaScript code that works with Hyvä. Additionally, the module ships with Hyvä-specific XML layout handles. Note that this applies to the Yireo GoogleTagManager2 version 3. With version 2, you will still need the [compatibility module](https://gitlab.hyva.io/hyva-themes/hyva-compat/magento2-yireo-googletagmanager2/). 
 
-Currently, Luma-based checkouts work without an issue, but for using the React-based checkout or the MageWire-based checkout, more work is needed.
+The Luma-based checkout works out of the box. For the Hyvä Checkout, install [Yireo_GoogleTagManager2HyvaCheckout](https://github.com/yireo/Yireo_GoogleTagManager2HyvaCheckout). For the Loki Checkout, install [Yireo_GoogleTagManager2LokiCheckout](https://github.com/yireo/Yireo_GoogleTagManager2LokiCheckout).
 
 ### This extension is not generating any `purchase` event
 First of all, make sure to upgrade to the latest version of this extension, before reporting any issue. 
