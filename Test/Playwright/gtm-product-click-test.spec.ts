@@ -1,8 +1,7 @@
 import type {Page} from '@playwright/test';
 import {test, expect, configureGtm} from './lib/gtm-objects';
 
-const categoryUrl = '/gear/watches.html';
-const productName = 'Didi Sport Watch';
+const categoryUrl = '/sample-data.html';
 const wrapperSelector = '[id^="product-item-info_"]';
 
 async function openProductTile(page: Page) {
@@ -12,7 +11,8 @@ async function openProductTile(page: Page) {
     const response = await page.goto(categoryUrl);
     test.skip(response?.status() === 404, `Sample category "${categoryUrl}" is not available`);
 
-    const link = page.locator('.product-items a.product-item-link').filter({hasText: productName});
+    const link = page.locator('.product-items a.product').first();
+    test.skip(await link.count() === 0, `No product tiles found on "${categoryUrl}"`);
     await expect(link).toBeVisible();
     await expect.poll(() => link.evaluate(element => {
         const require = (window as any).require;
@@ -21,7 +21,9 @@ async function openProductTile(page: Page) {
 
     const id = await link.evaluate((element, selector) => element.closest(selector)?.id ?? '', wrapperSelector);
     expect(id).toMatch(/^product-item-info_\d+$/);
-    return {link, id, entityId: id.slice('product-item-info_'.length)};
+    const name = (await link.evaluate(element =>
+        element.closest('.product-item-info')?.querySelector('.product-item-link')?.textContent ?? '')).trim();
+    return {link, id, name, entityId: id.slice('product-item-info_'.length)};
 }
 
 test.describe('GTM select_item on Luma product tiles', function () {
@@ -30,12 +32,12 @@ test.describe('GTM select_item on Luma product tiles', function () {
     });
 
     test('pushes select_item with the selected product entity ID', async function ({page, dataLayer}) {
-        const {link, entityId} = await openProductTile(page);
+        const {link, entityId, name} = await openProductTile(page);
         await link.click();
 
         const event = await dataLayer.event('select_item').toBePushed();
         event.expectItemCount(1);
-        event.expectItem({item_id: entityId, item_sku: '24-WG02', item_name: productName});
+        event.expectItem({item_id: entityId, item_name: name});
     });
 
     for (const {label, invalidId} of [

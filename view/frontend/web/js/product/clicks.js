@@ -18,6 +18,10 @@ define([
 
             const regex = /_(\d+)$/;
             const matches = parentId.match(regex);
+            if (!matches) {
+                return;
+            }
+
             const productId = matches[1];
             const productData = window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId] || {};
             productData.item_id = productId;
