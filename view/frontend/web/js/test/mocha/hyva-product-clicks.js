@@ -169,6 +169,20 @@ describe('Hyva product click tracking', function () {
         assert.deepStrictEqual(clickProduct(link), []);
     });
 
+    it('falls back to the wrapper id for a non-numeric product input', function () {
+        const { link } = buildTile({ withForm: true, withInput: true, inputValue: 'abc' });
+        const pushes = clickProduct(link);
+
+        assert.strictEqual(pushes.length, 1);
+        assert.strictEqual(pushes[0].ecommerce.items[0].item_id, '42');
+    });
+
+    it('pushes nothing for a non-numeric product input without wrapper id', function () {
+        const { link } = buildTile({ withForm: true, withInput: true, inputValue: 'abc', tileId: 'unrelated' });
+
+        assert.deepStrictEqual(clickProduct(link), []);
+    });
+
     it('ignores a product-item-info wrapper id with a trailing suffix', function () {
         const { link } = buildTile({ withForm: false, withInput: false, tileId: 'product-item-info_42_7' });
 

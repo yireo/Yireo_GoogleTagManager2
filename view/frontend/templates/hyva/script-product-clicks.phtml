@@ -38,7 +38,7 @@ $productPath = $block->getProductPath();
 
         const form = yireoGoogleTagManager2FindParentElementWithName(element, 'form');
         const inputElement = form ? form.querySelector('input[name="product"]') : null;
-        if (inputElement && inputElement.value) {
+        if (inputElement && /^\d+$/.test(inputElement.value)) {
             return inputElement.value;
         }
 
