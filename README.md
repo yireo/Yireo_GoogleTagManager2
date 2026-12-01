@@ -518,6 +518,9 @@ The Yireo GoogleTagManager2 extension can send the `purchase` event server-to-se
 
 If you need any additional help, the company of [Yireo](https://www.yireo.com/) is happy to help out with a custom (paid) consult as well.
 
+### Which `item_id` is used for configurable products?
+For configurable products, the SKU of the chosen variant (the simple product) is always added to the item as `item_variant` in events like `add_to_cart`, `view_cart`, `begin_checkout`, `remove_from_cart` and `purchase`. By default, `item_id` is the SKU of the variant in cart-based events and the SKU of the parent product in the `purchase` event. To use the SKU of the parent (configurable) product as `item_id` in all events, so that GA4 reports group all variants under one item, set **Item ID of configurable products** (`googletagmanager2/settings/configurable_item_id`) to **Parent SKU in all events**. Note that changing this setting affects how items are grouped in existing GA4 reports.
+
 ### Does this extension work under PHP 8.2?
 Yes, version 3 does. Version 2 is no longer maintained, but you could use the following composer patch with `vaimo/composer-patches`:
 ```bash
