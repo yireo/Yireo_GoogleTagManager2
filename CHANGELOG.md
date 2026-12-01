@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.10.10] - 01 December 2026
+### Fixed
+- `add_shipping_info` was missing and `add_payment_info` used the wrong cart items when shipping or payment information was saved through REST for another cart (like a guest cart)
+- Luma product click tracking threw an error on product tiles without a numeric id (like `product-item-info_custom`)
+- Item prices are now sent per unit after discount in every tax display mode, and in base currency when `use_base_currency` is enabled; cart items including tax now subtract the discount as well
+- `add_payment_info` value now uses the subtotal after discount
+- Enhanced conversions no longer hash empty customer values
+- Consent default is always pushed, even with a corrupted stored consent choice or an unavailable localStorage (Safari private mode, sandboxed iframes)
+- Identical events were pushed twice on Luma and Hyvä because the item index and null versus empty values differed
+- Wrong cart item `index` values when several cart-based events were generated in one request (like a Hyvä Checkout Magewire update)
+
+### Changed
+- Declare the `Magento_Ui` dependency used by uiComponent scripts
+
 ## [3.10.9] - 25 November 2026
 ### Added
 - Server-side tracking of ecommerce events via the GA4 Measurement Protocol or a server-side GTM URL (purchase and refund by default), with an outbox for deduplication and retries, cron or message queue dispatch, CLI commands, a configurable `user_id` and a pluggable consent resolver for third-party consent managers
