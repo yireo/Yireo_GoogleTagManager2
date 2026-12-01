@@ -160,6 +160,40 @@ class PurchaseTest extends TestCase
         $this->assertArrayNotHasKey('coupon', $ecommerce);
     }
 
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/use_base_currency 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/item_price_tax_mode excl
+     * @magentoConfigFixture current_store tax/display/type 2
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testItemPricesAddUpToValueWhenTaxModeIsExcludingTax(): void
+    {
+        $order = $this->getOrder();
+        $order->setSubtotal(20);
+        $order->setDiscountAmount(-4);
+        $order->setShippingDiscountAmount(0);
+        $items = $order->getAllVisibleItems();
+        $this->assertCount(1, $items);
+        reset($items)->addData([
+            'qty_ordered' => 2,
+            'price' => 10,
+            'price_incl_tax' => 12.1,
+            'discount_amount' => 4,
+        ]);
+
+        $purchaseEvent = ObjectManager::getInstance()->create(Purchase::class);
+        $ecommerce = $purchaseEvent->setOrder($order)->get()['ecommerce'];
+
+        $this->assertSame(16.0, $ecommerce['value']);
+        $this->assertCount(1, $ecommerce['items']);
+        $item = $ecommerce['items'][0];
+        $this->assertSame(2.0, $item['discount']);
+        $this->assertSame(8.0, $item['price']);
+        $this->assertSame($ecommerce['value'], $item['price'] * $item['quantity']);
+    }
+
     private function getEcommerceDataWithCoupon(): array
     {
         $order = $this->getOrder();

@@ -67,6 +67,38 @@ class CartItemDataMapperTest extends TestCase
         self::assertSame(9.0, $data['price']);
     }
 
+    /**
+     * @magentoConfigFixture current_store tax/display/type 2
+     * @magentoConfigFixture current_store googletagmanager2/settings/item_price_tax_mode excl
+     * @magentoDataFixture Magento/SalesRule/_files/cart_rule_10_percent_off_with_discount_on_shipping.php
+     * @magentoDataFixture Magento/Checkout/_files/quote_with_address_saved.php
+     */
+    public function testCartRuleDiscountExcludesTaxWhenTaxModeIsExcludingTax(): void
+    {
+        $cartItem = $this->getCartItem();
+        $cartItem->setRowTotalInclTax(24.2);
+        $data = $this->getMapper()->mapByCartItem($cartItem);
+
+        self::assertSame(1.0, $data['discount']);
+        self::assertSame(9.0, $data['price']);
+    }
+
+    /**
+     * @magentoConfigFixture current_store tax/display/type 2
+     * @magentoConfigFixture current_store googletagmanager2/settings/item_price_tax_mode display
+     * @magentoDataFixture Magento/SalesRule/_files/cart_rule_10_percent_off_with_discount_on_shipping.php
+     * @magentoDataFixture Magento/Checkout/_files/quote_with_address_saved.php
+     */
+    public function testCartRuleDiscountIncludesTaxWhenTaxModeFollowsDisplay(): void
+    {
+        $cartItem = $this->getCartItem();
+        $cartItem->setRowTotalInclTax(24.2);
+        $data = $this->getMapper()->mapByCartItem($cartItem);
+
+        self::assertSame(1.0, $data['discount']);
+        self::assertSame(11.1, $data['price']);
+    }
+
     private function getCartItem(): CartItem
     {
         $quote = $this->getCheckoutQuote();

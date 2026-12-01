@@ -2,6 +2,7 @@
 
 namespace Yireo\GoogleTagManager2\Test\Integration\Util;
 
+use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\App\ObjectManager;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
@@ -9,6 +10,8 @@ use Magento\Quote\Model\QuoteManagement;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\Order;
+use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\Util\OrderTotals;
 
@@ -183,6 +186,33 @@ class OrderTotalsTest extends TestCase
             108.0,
             $this->getOrderTotals()->getValueTotalAjusted($this->createOrderWithShippingDiscount())
         );
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/use_base_currency 0
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @magentoDataFixture Magento/Store/_files/second_store.php
+     */
+    public function testBaseCurrencySettingIsReadFromOrderStore(): void
+    {
+        $secondStore = ObjectManager::getInstance()->get(StoreManagerInterface::class)
+            ->getStore('fixture_second_store');
+        ObjectManager::getInstance()->get(MutableScopeConfigInterface::class)->setValue(
+            'googletagmanager2/settings/use_base_currency',
+            1,
+            ScopeInterface::SCOPE_STORE,
+            'fixture_second_store'
+        );
+
+        $orderTotals = $this->getOrderTotals();
+        $order = $this->createOrder();
+        $this->assertSame(90.0, $orderTotals->getValueTotal($order), 'Order without store uses the current store');
+
+        $order->setStoreId((int)$secondStore->getId());
+        $this->assertTrue($orderTotals->useBaseCurrency($order));
+        $this->assertSame(45.0, $orderTotals->getValueTotal($order));
+        $this->assertSame(10.0, $orderTotals->getShippingTotal($order));
     }
 
     /**

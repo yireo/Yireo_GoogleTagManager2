@@ -137,6 +137,33 @@ class OrderItemDataMapperTest extends TestCase
         $this->assertSame(10.1, $data['price']);
     }
 
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/use_base_currency 0
+     * @magentoConfigFixture current_store googletagmanager2/settings/item_price_tax_mode excl
+     * @magentoConfigFixture current_store tax/display/type 2
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testItemPriceExcludesTaxWhenTaxModeIsExcludingTax(): void
+    {
+        $data = $this->getMapper()->mapByOrderItem($this->getOrderItem($this->getDiscountedPrices()));
+
+        $this->assertSame(2.0, $data['discount']);
+        $this->assertSame(8.0, $data['price']);
+    }
+
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/use_base_currency 1
+     * @magentoConfigFixture current_store googletagmanager2/settings/item_price_tax_mode excl
+     * @magentoConfigFixture current_store tax/display/type 2
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testItemPriceExcludesTaxInBaseCurrencyWhenTaxModeIsExcludingTax(): void
+    {
+        $data = $this->getMapper()->mapByOrderItem($this->getOrderItem($this->getCurrencyRatePrices()));
+
+        $this->assertSame(10.0, $data['price']);
+    }
+
     private function getCurrencyRatePrices(): array
     {
         return [
