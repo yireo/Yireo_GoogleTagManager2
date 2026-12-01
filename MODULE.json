@@ -45,6 +45,7 @@
         "Magento_Store",
         "Magento_Tax",
         "Magento_Theme",
+        "Magento_Ui",
         "Magento_User",
         "Magento_Variable",
         "Yireo_CspUtilities"
@@ -248,9 +249,9 @@
         }
     ],
     "tests": {
-        "unit": 83,
-        "integration": 190,
-        "functional": 48
+        "unit": 211,
+        "integration": 254,
+        "functional": 45
     },
     "module_name": "Yireo_GoogleTagManager2",
     "composer_name": "yireo/magento2-googletagmanager2",
