@@ -20,6 +20,8 @@ export const defaultConfig = {
     'googletagmanager2/settings/view_cart_occurances': 'everywhere',
     'googletagmanager2/settings/view_cart_on_mini_cart_expand_only': 1,
     'googletagmanager2/settings/configurable_item_id': 'variant',
+    'googletagmanager2/settings/item_price_tax_mode': 'display',
+    'tax/display/type': 1,
     'googletagmanager2/consent/enabled': 0,
     'googletagmanager2/serverside_tracking/enabled': 0,
     'web/cookie/cookie_restriction': 0,

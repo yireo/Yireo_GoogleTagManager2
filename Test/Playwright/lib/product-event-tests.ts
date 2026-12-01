@@ -12,6 +12,10 @@ const tierPriceProduct = {
     tier_prices: [{qty: 10, price: 3}, {qty: 20, price: 2}],
 };
 
+const taxableProduct = {sku: 'gtm-taxable-product', name: 'GTM Taxable Product', price: 50, tax_class_id: 2};
+
+const taxRule = {rate: 10, country: 'US'};
+
 const configurableProduct = {
     sku: 'loki-sample-spider-man-hoodie',
     variantSku: 'loki-sample-spider-man-hoodie-black-m',
@@ -113,6 +117,45 @@ export function defineProductEventTests({title, configure, hyva = false}: {
             expect(second.get('ecommerce.value')).toBe(20);
         });
     });
+
+    for (const {mode, price} of [
+        {mode: 'incl', price: 55},
+        {mode: 'excl', price: 50},
+        {mode: 'display', price: 50},
+    ]) {
+        test.describe(`${title}: item price tax mode "${mode}" with prices excluding tax in the catalog`, () => {
+            test.beforeEach(async ({page}) => {
+                await configure(page, {
+                    product: taxableProduct,
+                    taxRule,
+                    config: {
+                        'googletagmanager2/settings/item_price_tax_mode': mode,
+                        'tax/calculation/price_includes_tax': 0,
+                        'tax/defaults/country': taxRule.country,
+                    },
+                });
+            });
+
+            test.afterEach(async ({page}) => {
+                await configure(page, {taxRule: false});
+            });
+
+            test(`view_item, add_to_cart and view_cart use the price ${price}`, async ({page, dataLayer}) => {
+                await page.goto(`/${taxableProduct.sku}.html`);
+                const viewItem = await dataLayer.event('view_item').toHaveValidEcommerce();
+                viewItem.expectItem({item_id: taxableProduct.sku, price});
+                expect(viewItem.get('ecommerce.value')).toBe(price);
+
+                const addToCart = await addToCartFromProductPage(page, dataLayer, taxableProduct.sku, 2);
+                addToCart.expectItem({item_id: taxableProduct.sku, price, quantity: 2});
+                expect(addToCart.get('ecommerce.value')).toBe(2 * price);
+
+                await page.goto('/checkout/cart/');
+                const viewCart = await dataLayer.event('view_cart').toBePushed();
+                viewCart.expectItem({item_id: taxableProduct.sku, price, quantity: 2});
+            });
+        });
+    }
 
     for (const {mode, itemId} of [
         {mode: 'variant', itemId: configurableProduct.variantSku},
