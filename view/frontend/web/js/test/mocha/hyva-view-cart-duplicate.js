@@ -255,6 +255,37 @@ describe('Hyva view_cart duplicate handling', function () {
         assert.strictEqual(viewCartPushes[0].ecommerce.items[0].quantity, 3);
     });
 
+    it('does not release a deferred view_cart when toggle-cart closes the minicart (#281)', function () {
+        const runtime = createRuntime('/category/example/');
+        dispatchPrivateContent(runtime, viewCartEvent({
+            value: 10,
+            quantity: 1,
+            allowedEvents: ['minicart_collapse']
+        }));
+
+        dispatchToggleCart(runtime, false);
+        runtime.window.dispatchEvent(new runtime.CustomEvent('toggle-cart', { detail: {} }));
+        runtime.window.dispatchEvent(new runtime.CustomEvent('toggle-cart'));
+
+        assert.strictEqual(getViewCartPushes(runtime.window).length, 0);
+
+        dispatchToggleCart(runtime, true);
+        assert.strictEqual(getViewCartPushes(runtime.window).length, 1);
+    });
+
+    it('does not push a deferred view_cart on page loads without opening the minicart (#281)', function () {
+        for (const pathname of ['/', '/category/example/', '/product-example.html']) {
+            const runtime = createRuntime(pathname);
+            dispatchPrivateContent(runtime, viewCartEvent({
+                value: 10,
+                quantity: 1,
+                allowedEvents: ['minicart_collapse']
+            }));
+
+            assert.strictEqual(getViewCartPushes(runtime.window).length, 0, `view_cart pushed on ${pathname}`);
+        }
+    });
+
     it('does not mutate the meta data of the deferred event', function () {
         const runtime = createRuntime('/category/example/');
         const event = viewCartEvent({ value: 10, quantity: 1, allowedEvents: ['minicart_collapse'] });

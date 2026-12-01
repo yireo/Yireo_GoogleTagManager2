@@ -130,6 +130,27 @@ test.describe('GTM duplicate view_cart (Hyva)', function () {
     });
 
     /**
+     * Regression test for https://github.com/yireo/Yireo_GoogleTagManager2/issues/281: after adding a
+     * product to the cart, `view_cart` must not be pushed on every following page, only once the
+     * minicart is actually opened.
+     */
+    test('does not push view_cart on other pages until the minicart is opened (#281)', async function ({page, dataLayer}) {
+        await configureHyvaGtm(page, minicartExpandConfig);
+        await addProductToCart(page);
+
+        for (const url of ['/', '/customer/account/login/', '/catalogsearch/result/?q=bag']) {
+            await page.goto(url);
+            await settle(page);
+            await dataLayer.event('view_cart').notToBePushed({wait: 0});
+        }
+
+        await page.locator('#menu-cart-icon').click();
+        await settle(page);
+
+        await expectViewCartPushedOnce(dataLayer, 'view_cart pushes after expanding the minicart');
+    });
+
+    /**
      * Regression test for https://github.com/yireo/Yireo_GoogleTagManager2/issues/296: the page-based
      * `view_cart` carries `allowed_events: []`, which hyva/script-pusher.phtml once treated as "wait for an
      * event" and therefore never pushed on the cart page.
