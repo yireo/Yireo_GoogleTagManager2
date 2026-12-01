@@ -340,6 +340,16 @@ class Config implements ArgumentInterface
     }
 
     /**
+     * Check whether to include new customer data in the purchase event
+     *
+     * @return bool
+     */
+    public function includeNewCustomerData(): bool
+    {
+        return (bool)$this->getModuleConfigValue('include_new_customer_data');
+    }
+
+    /**
      * Get the maximum transaction value threshold
      *
      * @return float

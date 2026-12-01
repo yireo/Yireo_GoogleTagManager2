@@ -197,6 +197,14 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>If enabled, the coupon code is added to the begin_checkout, add_payment_info, purchase and refund events, also for server-side tracking. Disable this to avoid sending (possibly sensitive) coupon codes to third parties.</comment>
                 </field>
+                <field id="include_new_customer_data" type="select" translate="label comment" sortOrder="36" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Include New Customer Data</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>If enabled, the purchase event of logged-in customers includes new_customer and customer_lifetime_value (net total of previous orders in base currency), for instance for Google Ads new customer acquisition. Guest orders are skipped.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
             </group>
             <group id="serverside_tracking" translate="label" type="text" sortOrder="2" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Server-Side Tracking</label>

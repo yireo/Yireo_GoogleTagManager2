@@ -15,3 +15,5 @@
 "The item name ""%1"" is reserved in data_layer.xml","The item name ""%1"" is reserved in data_layer.xml"
 "Include Coupon Code","Include Coupon Code"
 "If enabled, the coupon code is added to the begin_checkout, add_payment_info, purchase and refund events, also for server-side tracking. Disable this to avoid sending (possibly sensitive) coupon codes to third parties.","If enabled, the coupon code is added to the begin_checkout, add_payment_info, purchase and refund events, also for server-side tracking. Disable this to avoid sending (possibly sensitive) coupon codes to third parties."
+"Include New Customer Data","Include New Customer Data"
+"If enabled, the purchase event of logged-in customers includes new_customer and customer_lifetime_value (net total of previous orders in base currency), for instance for Google Ads new customer acquisition. Guest orders are skipped.","If enabled, the purchase event of logged-in customers includes new_customer and customer_lifetime_value (net total of previous orders in base currency), for instance for Google Ads new customer acquisition. Guest orders are skipped."

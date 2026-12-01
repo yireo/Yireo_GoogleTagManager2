@@ -64,6 +64,7 @@
     <type name="Yireo\GoogleTagManager2\DataLayer\Event\Purchase">
         <arguments>
             <argument name="browserPurchaseSuppressor" xsi:type="object">Yireo\GoogleTagManager2\ServerSide\BrowserPurchaseSuppressor</argument>
+            <argument name="orderHistory" xsi:type="object">Yireo\GoogleTagManager2\Customer\OrderHistory</argument>
         </arguments>
     </type>
 

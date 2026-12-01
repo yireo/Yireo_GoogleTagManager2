@@ -7,6 +7,7 @@ use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\Order;
 use Yireo\GoogleTagManager2\Api\Data\EventInterface;
 use Yireo\GoogleTagManager2\Config\Config;
+use Yireo\GoogleTagManager2\Customer\OrderHistory;
 use Yireo\GoogleTagManager2\DataLayer\Tag\Order\OrderItems;
 use Yireo\GoogleTagManager2\ServerSide\BrowserPurchaseSuppressor;
 use Yireo\GoogleTagManager2\Util\OrderTotals;
@@ -23,6 +24,7 @@ class Purchase implements EventInterface
     private Session $checkoutSession;
     private OrderTotals $orderTotals;
     private ?BrowserPurchaseSuppressor $browserPurchaseSuppressor;
+    private ?OrderHistory $orderHistory;
 
     public function __construct(
         OrderItems $orderItems,
@@ -30,7 +32,8 @@ class Purchase implements EventInterface
         PriceFormatter $priceFormatter,
         Session $checkoutSession,
         OrderTotals $orderTotals,
-        ?BrowserPurchaseSuppressor $browserPurchaseSuppressor = null
+        ?BrowserPurchaseSuppressor $browserPurchaseSuppressor = null,
+        ?OrderHistory $orderHistory = null
     ) {
         $this->orderItems = $orderItems;
         $this->config = $config;
@@ -38,6 +41,7 @@ class Purchase implements EventInterface
         $this->checkoutSession = $checkoutSession;
         $this->orderTotals = $orderTotals;
         $this->browserPurchaseSuppressor = $browserPurchaseSuppressor;
+        $this->orderHistory = $orderHistory;
     }
 
     /**
@@ -88,7 +92,7 @@ class Purchase implements EventInterface
             unset($data['ecommerce']['coupon']);
         }
 
-        return $data;
+        return $this->addNewCustomerData($data, $order);
     }
 
     /**
@@ -105,6 +109,25 @@ class Purchase implements EventInterface
     {
         $this->serverSide = $serverSide;
         return $this;
+    }
+
+    private function addNewCustomerData(array $data, OrderInterface $order): array
+    {
+        if (null === $this->orderHistory || false === $this->config->includeNewCustomerData()) {
+            return $data;
+        }
+
+        $customerId = (int)$order->getCustomerId();
+        $orderId = (int)$order->getEntityId();
+        if ($customerId === 0 || $orderId === 0 || $order->getCustomerIsGuest()) {
+            return $data;
+        }
+
+        $summary = $this->orderHistory->getPreviousOrdersSummary($customerId, $orderId);
+        $data['ecommerce']['new_customer'] = $summary['order_count'] === 0;
+        $data['ecommerce']['customer_lifetime_value'] = $this->priceFormatter->format($summary['lifetime_value']);
+
+        return $data;
     }
 
     private function isSuppressedInBrowser(OrderInterface $order): bool

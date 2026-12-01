@@ -48,6 +48,23 @@ class MeasurementProtocolMapperTest extends TestCase
         $this->assertSame(['item_id' => 'SKU1', 'item_name' => 'Foo', 'price' => 6.25, 'quantity' => 2], $params['items'][0]);
     }
 
+    public function testMapPurchaseWithNewCustomerData(): void
+    {
+        $body = (new MeasurementProtocolMapper())->map([
+            'event' => 'purchase',
+            'ecommerce' => [
+                'transaction_id' => '000000001',
+                'value' => 10.0,
+                'new_customer' => false,
+                'customer_lifetime_value' => 249.95,
+            ],
+        ], new Context('1.2'));
+
+        $params = $body['events'][0]['params'];
+        $this->assertFalse($params['new_customer']);
+        $this->assertSame(249.95, $params['customer_lifetime_value']);
+    }
+
     public function testMapTopLevelScalarParams(): void
     {
         $mapper = new MeasurementProtocolMapper();
