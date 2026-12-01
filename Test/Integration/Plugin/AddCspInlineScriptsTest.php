@@ -9,6 +9,7 @@ use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\LayoutInterface;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\Block\Script;
+use Yireo\GoogleTagManager2\Plugin\AddCspInlineScripts;
 
 /**
  * @magentoAppArea frontend
@@ -42,6 +43,27 @@ class AddCspInlineScriptsTest extends TestCase
     {
         $html = $this->render(Script::class, 'yireo_googletagmanager2.foo');
         $this->assertMatchesRegularExpression('/<script nonce="[^"]+">/', $html);
+    }
+
+    public function testOnlyMarkedScriptsOfScriptBlockGetNonce(): void
+    {
+        $plugin = ObjectManager::getInstance()->get(AddCspInlineScripts::class);
+        $layout = ObjectManager::getInstance()->get(LayoutInterface::class);
+        /** @var Script $block */
+        $block = $layout->createBlock(Script::class, 'yireo_googletagmanager2.foo-' . uniqid());
+        $plugin->beforeToHtml($block);
+
+        $forged = '<script data-csp-utilities="' . str_repeat('0', 32) . '">forged();</script>';
+        $html = '<script' . $block->getCspMarkerAttribute() . '>marked();</script>'
+            . '<script>unmarked();</script>'
+            . $forged;
+
+        $result = $plugin->afterToHtml($block, $html);
+
+        $this->assertMatchesRegularExpression('#<script nonce="[^"]+">marked\(\);</script>#', $result);
+        $this->assertStringContainsString('<script>unmarked();</script>', $result);
+        $this->assertStringContainsString($forged, $result);
+        $this->assertSame(1, substr_count($result, 'nonce='));
     }
 
     private function getAfterPlugins(PluginList $pluginList, string $type): array
