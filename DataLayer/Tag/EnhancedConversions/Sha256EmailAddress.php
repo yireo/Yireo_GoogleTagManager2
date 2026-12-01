@@ -27,7 +27,12 @@ class Sha256EmailAddress implements TagInterface
     public function get(): string
     {
         $order = $this->getOrder();
-        return hash('sha256', trim(strtolower($order->getCustomerEmail()), " \f\n\r\t\v\x00"));
+        $email = trim(strtolower((string)$order->getCustomerEmail()), " \f\n\r\t\v\x00");
+        if ($email === '') {
+            return '';
+        }
+
+        return hash('sha256', $email);
     }
 
     /**

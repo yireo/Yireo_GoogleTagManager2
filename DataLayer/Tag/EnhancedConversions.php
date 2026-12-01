@@ -112,7 +112,12 @@ class EnhancedConversions implements MergeTagInterface
     
     private function sha256(string $value): string
     {
-        return hash('sha256', trim(strtolower($value), " \f\n\r\t\v\x00"));
+        $value = trim(strtolower($value), " \f\n\r\t\v\x00");
+        if ($value === '') {
+            return '';
+        }
+
+        return hash('sha256', $value);
     }
 
     /**
