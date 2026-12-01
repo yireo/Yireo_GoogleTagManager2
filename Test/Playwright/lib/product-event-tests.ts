@@ -12,9 +12,31 @@ const tierPriceProduct = {
     tier_prices: [{qty: 10, price: 3}, {qty: 20, price: 2}],
 };
 
-async function addToCartFromProductPage(page: Page, dataLayer: DataLayer, sku: string, quantity: number) {
+const configurableProduct = {
+    sku: 'loki-sample-spider-man-hoodie',
+    variantSku: 'loki-sample-spider-man-hoodie-black-m',
+    options: {'Hero Size': 'M', 'Hero Color': 'Black'},
+};
+
+async function selectProductOption(page: Page, label: string, optionText: string) {
+    const select = page.getByRole('combobox', {name: new RegExp(`^${label}\\b`)});
+    const option = select.locator('option', {hasText: new RegExp(`^\\s*${optionText}\\b`)}).first();
+    await expect(option).toBeAttached();
+    await select.selectOption((await option.getAttribute('value'))!);
+}
+
+async function addToCartFromProductPage(
+    page: Page,
+    dataLayer: DataLayer,
+    sku: string,
+    quantity: number,
+    options: Record<string, string> = {}
+) {
     await page.goto(`/${sku}.html`);
     await dataLayer.event('view_item').toBePushed();
+    for (const [label, optionText] of Object.entries(options)) {
+        await selectProductOption(page, label, optionText);
+    }
     const qty = page.locator('input[name="qty"]:visible');
     await qty.fill(String(quantity));
     await qty.press('Tab');
@@ -91,4 +113,34 @@ export function defineProductEventTests({title, configure, hyva = false}: {
             expect(second.get('ecommerce.value')).toBe(20);
         });
     });
+
+    for (const {mode, itemId} of [
+        {mode: 'variant', itemId: configurableProduct.variantSku},
+        {mode: 'parent', itemId: configurableProduct.sku},
+    ]) {
+        test.describe(`${title}: configurable product with item_id mode "${mode}"`, () => {
+            test.beforeEach(async ({page}) => {
+                await configure(page, {config: {'googletagmanager2/settings/configurable_item_id': mode}});
+            });
+
+            test('add_to_cart and view_cart contain the chosen variant as item_variant', async ({page, dataLayer}) => {
+                const addToCart = await addToCartFromProductPage(
+                    page,
+                    dataLayer,
+                    configurableProduct.sku,
+                    1,
+                    configurableProduct.options
+                );
+                addToCart.expectItem({item_id: itemId, item_variant: configurableProduct.variantSku, quantity: 1});
+
+                await page.goto('/checkout/cart/');
+                const viewCart = await dataLayer.event('view_cart').toBePushed();
+                viewCart.expectItem({
+                    item_id: itemId,
+                    item_sku: configurableProduct.variantSku,
+                    item_variant: configurableProduct.variantSku,
+                });
+            });
+        });
+    }
 }
