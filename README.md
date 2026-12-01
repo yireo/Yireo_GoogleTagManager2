@@ -164,7 +164,7 @@ Login into Google Tag Manager.
 
 Create a new **Container** for your site. Write down the **Container ID** (starting with `GTM-`) to configure later in the Magento extension.
 
-In the **Container Workspace**, under **Tags**, create a new **Tag**. As **Tag Configuration** type, choose **Google Analytics > Google Tag**. Fill in the Google Analytics **Measurement ID** (starting with `G-`). Keep the **Send a page view event when this configuration loads** option checked. Make sure to trigger this tag on all pages with the **All pages** trigger.
+In the **Container Workspace**, under **Tags**, create a new **Tag**. As **Tag Configuration** type, choose **Google Tag**. Fill in the Google Analytics **Measurement ID** (starting with `G-`) as **Tag ID**. The Google tag automatically sends a `page_view` event. Optionally, add the **Configuration parameter** `send_page_view` with value `true` (default) or `false`. Set it to `false` if you send page views in another way, so they aren't counted twice. Make sure to trigger this tag on all pages with the **All Pages** trigger.
 
 In the **Container Workspace**, under **Variables** and then **Built-In Variables**, make sure the following variables are enabled:
 
@@ -217,7 +217,7 @@ Once the two tags are configured in Google Tag Manager, use **Publish** to publi
 
 **Alternatively:**
 
-Create the **GA4 Configuration** tag manually like described above. Next, instead of manually creating the **Variables**, **Ecommerce Custom Event** trigger and **GA4 Events** tag, download [this JSON file](https://raw.githubusercontent.com/yireo/Yireo_GoogleTagManager2/master/docs/gtm-example.json). Edit it manually and replace the following strings with your own:
+Create the **Google Tag** manually like described above. Next, instead of manually creating the **Variables**, **Ecommerce Custom Event** trigger and **GA4 Events** tag, download [this JSON file](https://raw.githubusercontent.com/yireo/Yireo_GoogleTagManager2/master/docs/gtm-example.json). Edit it manually and replace the following strings with your own:
 
 - `ACCOUNT_ID` should be replaced with your own numeric account ID (visible in GTM URL)
 - `CONTAINER_ID` should be replaced with your own numeric container ID (visible in GTM URL)
