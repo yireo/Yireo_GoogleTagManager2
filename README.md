@@ -111,9 +111,24 @@ The extension has the following configuration options:
     - When Consent Mode is used, the external loader should run after the consent defaults of this extension. If it is inserted earlier in the `<head>`, the container might start before the consent defaults are pushed.
     - The `<noscript>` iframe (`ns.html`) is still rendered. A **Custom GTM container URL** then only applies to this iframe, not to the container script.
 - **Maximum Products in Category**: Instead of listing all products on a specific category page, only list the first products.
-- **Product EAV Attributes**: Product attributes to include when listing products in a specific event.
+- **Product EAV Attributes**: Product attributes to include when listing products in a specific event. By default, only attributes that are visible and visible on the frontend can be selected (see below).
 - **Category EAV Attributes**: Category attributes to include when listing categories in a specific event.
 - **Customer EAV Attributes**: Customer attributes to include when listing customers in a specific event. Currently this is not implemented fully because of privacy regulations.
+
+#### Selecting product attributes that are not visible on the frontend
+The **Product EAV Attributes** option only lists product attributes with **Visible on Catalog Pages on Storefront** enabled. This is on purpose: Many shops store internal data (cost, supplier codes, margins) in attributes that are hidden from the frontend. To list those attributes as well, disable the filters with DI in your own module (`etc/adminhtml/di.xml`):
+
+```xml
+<type name="Yireo\GoogleTagManager2\Config\Source\ProductAttributes">
+    <arguments>
+        <argument name="onlyIncludeVisibleOnFront" xsi:type="boolean">false</argument>
+        <!-- Also list attributes that are not visible at all (like system attributes) -->
+        <argument name="onlyIncludeVisible" xsi:type="boolean">false</argument>
+    </arguments>
+</type>
+```
+
+Keep in mind that the values of all selected attributes become public: They are added to the HTML source of the page and sent to Google. Also, on category pages and search results, an attribute is only available when its **Used in Product Listing** setting is enabled.
 
 ### Implemented events
 The following events are implemented in the current version:
