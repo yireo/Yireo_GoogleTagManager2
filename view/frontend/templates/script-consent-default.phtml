@@ -14,6 +14,21 @@ if (false === $config->isConsent()) {
 }
 ?>
 <script<?= /* @noEscape */ $block->getCspMarkerAttribute() ?>>
+    function yireoGoogleTagManager2StorageGet(key) {
+        try {
+            return window.localStorage.getItem(key);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function yireoGoogleTagManager2StorageSet(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch (error) {
+        }
+    }
+
     function yireoGoogleTagManager2Gtag() {
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push(arguments);
@@ -46,7 +61,11 @@ if (false === $config->isConsent()) {
     }
 
     function yireoGoogleTagManager2GetConsent() {
-        const stored = JSON.parse(localStorage.getItem('yireoGoogleTagManager2ConsentModes') || '{}') || {};
+        let stored = {};
+        try {
+            stored = JSON.parse(yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentModes') || '{}') || {};
+        } catch (error) {
+        }
         return {
             necessary: true,
             analytics: stored.analytics === true,
@@ -63,7 +82,7 @@ if (false === $config->isConsent()) {
             marketing: consent.marketing === true
         };
         yireoGoogleTagManager2PushConsent(modes, 'update');
-        localStorage.setItem('yireoGoogleTagManager2ConsentModes', JSON.stringify(modes));
+        yireoGoogleTagManager2StorageSet('yireoGoogleTagManager2ConsentModes', JSON.stringify(modes));
         yireoGoogleTagManager2SetConsentCookie(modes);
         return modes;
     }
@@ -78,7 +97,7 @@ if (false === $config->isConsent()) {
         document.cookie = 'yireo_gtm2_consent=' + value + '; path=/; max-age=31536000; SameSite=Lax' + secure;
     }
 
-    if (localStorage.getItem('yireoGoogleTagManager2ConsentModes') !== null
+    if (yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentModes') !== null
         && document.cookie.indexOf('yireo_gtm2_consent=') === -1) {
         yireoGoogleTagManager2SetConsentCookie(yireoGoogleTagManager2GetConsent());
     }

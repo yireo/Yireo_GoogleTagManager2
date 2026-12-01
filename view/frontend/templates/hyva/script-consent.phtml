@@ -27,13 +27,13 @@ $infoIcon = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24
     <script>
         function initYireoCookieConsentBanner() {
             return {
-                showBanner: localStorage.getItem('yireoGoogleTagManager2ConsentBannerIsShowing') !== 'false',
+                showBanner: yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentBannerIsShowing') !== 'false',
                 expanded: 'none',
                 modes: yireoGoogleTagManager2GetConsent(),
                 selectedModes: yireoGoogleTagManager2GetConsent(),
                 init() {
                     this.$watch('showBanner', (val) => {
-                        localStorage.setItem('yireoGoogleTagManager2ConsentBannerIsShowing', val)
+                        yireoGoogleTagManager2StorageSet('yireoGoogleTagManager2ConsentBannerIsShowing', val)
                     });
                     this.$watch('modes', (val) => {
                         this.selectedModes = Object.assign({}, val);

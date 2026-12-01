@@ -59,15 +59,15 @@ $config = $block->getConfig();
 
 <script<?= /* @noEscape */ $block->getCspMarkerAttribute() ?>>
     function yireoGoogleTagManager2BannerUpdate() {
-        const isShowing = localStorage.getItem('yireoGoogleTagManager2ConsentBannerIsShowing') !== 'false';
+        const isShowing = yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentBannerIsShowing') !== 'false';
         document.getElementById('yireo-cookie-consent-banner').style.display = isShowing ? 'block' : 'none';
     }
 
     function yireoGoogleTagManager2BannerToggle(isShowing = null) {
         if (isShowing === null) {
-            isShowing = localStorage.getItem('yireoGoogleTagManager2ConsentBannerIsShowing') === 'false';
+            isShowing = yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentBannerIsShowing') === 'false';
         }
-        localStorage.setItem('yireoGoogleTagManager2ConsentBannerIsShowing', isShowing);
+        yireoGoogleTagManager2StorageSet('yireoGoogleTagManager2ConsentBannerIsShowing', isShowing);
         yireoGoogleTagManager2BannerUpdate();
     }
 
@@ -107,7 +107,7 @@ $config = $block->getConfig();
             setConsent({analytics: false, preferences: false, marketing: false});
         });
 
-        if (localStorage.getItem('yireoGoogleTagManager2ConsentModes') === null) {
+        if (yireoGoogleTagManager2StorageGet('yireoGoogleTagManager2ConsentModes') === null) {
             yireoGoogleTagManager2BannerShow();
         } else {
             yireoGoogleTagManager2BannerUpdate();
