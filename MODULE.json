@@ -153,6 +153,16 @@
             "description": ""
         },
         {
+            "path": "googletagmanager2/settings/item_price_tax_mode",
+            "label": "Settings > Tax in item prices",
+            "description": ""
+        },
+        {
+            "path": "googletagmanager2/settings/configurable_item_id",
+            "label": "Settings > Item ID of configurable products",
+            "description": ""
+        },
+        {
             "path": "googletagmanager2/settings/max_transaction_value",
             "label": "Settings > Maximum Transaction Value",
             "description": ""
@@ -165,6 +175,11 @@
         {
             "path": "googletagmanager2/settings/include_coupon",
             "label": "Settings > Include Coupon Code",
+            "description": ""
+        },
+        {
+            "path": "googletagmanager2/settings/include_new_customer_data",
+            "label": "Settings > Include New Customer Data",
             "description": ""
         },
         {
@@ -249,8 +264,8 @@
         }
     ],
     "tests": {
-        "unit": 211,
-        "integration": 254,
+        "unit": 247,
+        "integration": 275,
         "functional": 45
     },
     "module_name": "Yireo_GoogleTagManager2",
