@@ -162,8 +162,12 @@ export function defineProductEventTests({title, configure, hyva = false}: {
         {mode: 'parent', itemId: configurableProduct.sku},
     ]) {
         test.describe(`${title}: configurable product with item_id mode "${mode}"`, () => {
+            test.describe.configure({timeout: 120_000});
             test.beforeEach(async ({page}) => {
-                await configure(page, {config: {'googletagmanager2/settings/configurable_item_id': mode}});
+                await configure(page, {
+                    sampleData: true,
+                    config: {'googletagmanager2/settings/configurable_item_id': mode},
+                }, 90_000);
             });
 
             test('add_to_cart and view_cart contain the chosen variant as item_variant', async ({page, dataLayer}) => {

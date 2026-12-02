@@ -51,13 +51,14 @@ export type ConfigurePayload = {
  * The payload is passed on as-is, so anything the endpoint understands can be used. Only `config` is
  * treated specially: `defaultConfig` is merged underneath it, so tests only spell out what differs.
  */
-export async function configureGtm(page: Page, payload: ConfigurePayload = {}) {
+export async function configureGtm(page: Page, payload: ConfigurePayload = {}, timeout?: number) {
     const requestData = {
         ...payload,
         config: {...defaultConfig, ...(payload.config ?? {})},
     };
 
     const response = await page.request.post('/loki_functional_tests/index/configure?token=' + token(), {
+        timeout,
         form: {
             config: JSON.stringify(requestData),
         },
@@ -79,6 +80,9 @@ export async function configureGtm(page: Page, payload: ConfigurePayload = {}) {
     if (themeErrors.length > 0) {
         throw new Error('Configure theme error: ' + themeErrors.join(', '));
     }
+    if (payload.sampleData === true && data.result?.sampleData?.installed !== true) {
+        throw new Error('Sample data setup failed: ' + (data.result?.sampleData?.errors ?? ['not installed']).join(', '));
+    }
 }
 
 /**
@@ -87,9 +91,9 @@ export async function configureGtm(page: Page, payload: ConfigurePayload = {}) {
  * The endpoint falls back to Magento/luma whenever `theme` is missing, so every configure call in a
  * Hyva test must go through this function: A plain configureGtm() call silently switches back to Luma.
  */
-export async function configureHyvaGtm(page: Page, payload: ConfigurePayload = {}) {
+export async function configureHyvaGtm(page: Page, payload: ConfigurePayload = {}, timeout?: number) {
     try {
-        await configureGtm(page, {...payload, theme: HYVA_THEME});
+        await configureGtm(page, {...payload, theme: HYVA_THEME}, timeout);
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         baseTest.skip(message.includes(`Theme "${HYVA_THEME}" not found`), `Hyvä theme "${HYVA_THEME}" is not installed`);
