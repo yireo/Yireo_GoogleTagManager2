@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.11.0] - 02 December 2026
+### Added
+- Item prices can follow the store’s tax display setting (default), always exclude tax, or always include tax.
+- Cart events for configurable products now include the selected SKU as `item_variant`. A new setting lets stores report the parent SKU as `item_id` without changing the default behavior.
+- Purchase events can optionally include `new_customer` and `customer_lifetime_value` for signed-in customers.
+
+### Fixed
+- Product views, lists and clicks now report prices using the selected tax mode, even when catalog prices are entered and displayed with different tax settings.
+- `add_to_cart` now uses the cart line’s unit price so adding more of the same item reports the applicable tier price. Zero-quantity lines no longer cause division by zero.
+- Purchase and refund events now use the order store’s base-currency setting; refunds use the matching currency code and tax amount.
+- Product click tracking on Luma and Hyvä ignores malformed product identifiers instead of throwing an error or tracking the wrong product.
+
+### Changed
+- Updated the setup guide to use the Google tag instead of the retired GA4 Configuration tag, and refreshed the Hyvä compatibility guidance.
+
 ## [3.10.10] - 01 December 2026
 ### Fixed
 - `add_shipping_info` was missing and `add_payment_info` used the wrong cart items when shipping or payment information was saved through REST for another cart (like a guest cart)
