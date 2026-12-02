@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.12.0] - 02 December 2026
+### Added
+- Stores can now filter browser `purchase` events by order state without configuring a custom GTM container URL. The new filter is off by default.
+
+### Fixed
+- Leaving the order state selection empty now uses the default states instead of blocking every browser `purchase` event when filtering is active.
+
+### Changed
+- The README now explains how to include non-frontend product attributes through dependency injection.
+
 ## [3.11.0] - 02 December 2026
 ### Added
 - Item prices can follow the store’s tax display setting (default), always exclude tax, or always include tax.
