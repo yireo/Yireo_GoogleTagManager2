@@ -143,6 +143,11 @@
             "description": ""
         },
         {
+            "path": "googletagmanager2/settings/order_states_filter_browser",
+            "label": "Settings > Apply order states to browser purchase event",
+            "description": ""
+        },
+        {
             "path": "googletagmanager2/settings/order_states_for_purchase_event",
             "label": "Settings > Orders states for purchase event",
             "description": ""
@@ -264,9 +269,9 @@
         }
     ],
     "tests": {
-        "unit": 247,
-        "integration": 275,
-        "functional": 45
+        "unit": 248,
+        "integration": 281,
+        "functional": 46
     },
     "module_name": "Yireo_GoogleTagManager2",
     "composer_name": "yireo/magento2-googletagmanager2",
