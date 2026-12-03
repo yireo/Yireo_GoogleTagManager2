@@ -269,8 +269,8 @@
         }
     ],
     "tests": {
-        "unit": 248,
-        "integration": 281,
+        "unit": 250,
+        "integration": 284,
         "functional": 46
     },
     "module_name": "Yireo_GoogleTagManager2",
