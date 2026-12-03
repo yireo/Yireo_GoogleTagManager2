@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.12.1] - 03 December 2026
+### Fixed
+- Server-side GA4 tracking now uses the API secret saved for the selected store without decrypting it a second time.
+
+### Changed
+- The server-side test command now explains that successful payload validation does not verify the API secret or confirm event delivery.
+- The README clarifies that add-to-cart and remove-from-cart values follow the item price tax setting, while purchase value excludes tax and shipping.
+
 ## [3.12.0] - 02 December 2026
 ### Added
 - Stores can now filter browser `purchase` events by order state without configuring a custom GTM container URL. The new filter is off by default.
