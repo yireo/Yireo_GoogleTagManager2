@@ -540,10 +540,14 @@ For configurable products, the SKU of the chosen variant (the simple product) is
 The setting **Tax in item prices** (`googletagmanager2/settings/item_price_tax_mode`) determines whether the `price` of items includes tax. This applies to the events `view_item`, `view_item_list`, `select_item`, `add_to_cart`, `view_cart`, `begin_checkout`, `purchase` and others:
 
 - **Follow the tax display setting** (`display`, default): Prices include tax when **Stores > Configuration > Sales > Tax > Price Display Settings > Display Product Prices In Catalog** is set to **Including Tax**. With **Excluding Tax** or **Including and Excluding Tax**, prices exclude tax.
-- **Always excluding tax** (`excl`): Prices never include tax, also when your catalog prices are entered including tax. This matches the `value` of events and is recommended for GA4.
+- **Always excluding tax** (`excl`): Item prices exclude tax even when catalog prices are entered including tax. Use this for GA4 reporting on a tax-exclusive basis.
 - **Always including tax** (`incl`): Prices always include tax, also when your catalog shows prices excluding tax. Use this when your reports (or a previous GTM extension) expect prices including tax. When the catalog shows prices excluding tax, product prices (like in `view_item`) use the tax rate of the default tax destination (**Stores > Configuration > Sales > Tax > Default Tax Destination Calculation**).
 
-The `value` of events never includes tax or shipping: GA4 expects tax and shipping to be sent separately (`tax` and `shipping`). To change prices in another way, create a DI plugin on `Yireo\GoogleTagManager2\Util\ItemPriceResolver::includesTax()` (incl/excl tax for all item prices) or `Yireo\GoogleTagManager2\Util\ProductPriceResolver::getFinalPrice()` (product prices only), or use an `afterMapByProduct()` plugin as explained in [How to add additional fields to product impressions?](#how-to-add-additional-fields-to-product-impressions).
+For `add_to_cart` and `remove_from_cart`, `value` is the item's reported `price` multiplied by the quantity added or removed. For `purchase`, `value` is the merchandise subtotal after item discounts, excluding tax and shipping; `tax` and `shipping` are sent separately.
+
+For example, add, remove or purchase two units at €100 each plus 21% VAT, with no discount or shipping. With **Always including tax**, each item's `price` is €121 and the add/remove `value` is €242. With **Always excluding tax**, those amounts are €100 and €200. In both modes, the purchase reports `value` €200 and `tax` €42.
+
+To change prices in another way, create a DI plugin on `Yireo\GoogleTagManager2\Util\ItemPriceResolver::includesTax()` (incl/excl tax for all item prices) or `Yireo\GoogleTagManager2\Util\ProductPriceResolver::getFinalPrice()` (product prices only), or use an `afterMapByProduct()` plugin as explained in [How to add additional fields to product impressions?](#how-to-add-additional-fields-to-product-impressions).
 
 ### Does this extension work under PHP 8.2?
 Yes, version 3 does. Version 2 is no longer maintained, but you could use the following composer patch with `vaimo/composer-patches`:
