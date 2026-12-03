@@ -311,8 +311,8 @@ Server-side events are not blocked by ad blockers and are also sent when the cus
     - **Events**: keep the default `purchase` and `refund`
     - **Validation mode**: *Yes* (for now)
 4. **Flush the cache**: `bin/magento cache:flush`
-5. **Send a test event**: `bin/magento yireo_googletagmanager2:serverside:test --store=1`. You should see
-   `Test event sent successfully`. If not, check the Measurement ID and the API secret.
+5. **Validate the test payload**: `bin/magento yireo_googletagmanager2:serverside:test --store=1`. A successful
+   validation checks the payload, not the API secret. To confirm delivery, check GA4 after going live in step 7.
 6. **Place a test order** and check that the `purchase` event is in the outbox with the status `sent` (within a minute,
    after cron has run):
    ```sql

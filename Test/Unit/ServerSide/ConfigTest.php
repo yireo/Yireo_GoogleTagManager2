@@ -3,7 +3,6 @@
 namespace Yireo\GoogleTagManager2\Test\Unit\ServerSide;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\Config\SecureUrlValidator;
@@ -20,9 +19,34 @@ class ConfigTest extends TestCase
         $this->assertFalse($this->getConfig()->isEnabled());
 
         $this->values['serverside_tracking/measurement_id'] = 'G-TEST';
-        $this->values['serverside_tracking/api_secret'] = 'encrypted';
+        $this->values['serverside_tracking/api_secret'] = 'resolved-token';
         $this->assertTrue($this->getConfig()->isEnabled());
-        $this->assertSame('secret', $this->getConfig()->getApiSecret());
+        $this->assertSame('resolved-token', $this->getConfig()->getApiSecret());
+    }
+
+    #[DataProvider('apiSecrets')]
+    public function testResolvedApiSecret(?string $configured, string $expected, bool $enabled): void
+    {
+        $this->values = [
+            'serverside_tracking/enabled' => '1',
+            'serverside_tracking/measurement_id' => 'G-TEST',
+            'serverside_tracking/api_secret' => $configured,
+        ];
+        $config = $this->getConfig();
+
+        self::assertSame($expected, $config->getApiSecret());
+        self::assertSame($enabled, $config->isEnabled());
+    }
+
+    public static function apiSecrets(): array
+    {
+        return [
+            'unset' => [null, '', false],
+            'empty' => ['', '', false],
+            'blank' => [" \n\r\t\v\0", '', false],
+            'padded' => ["\t 0:one two/+==\r\n", '0:one two/+==', true],
+            'zero' => ['0', '0', true],
+        ];
     }
 
     public function testEndpointUrl(): void
@@ -66,7 +90,7 @@ class ConfigTest extends TestCase
         $this->values = [
             'serverside_tracking/enabled' => '1',
             'serverside_tracking/measurement_id' => 'G-TEST',
-            'serverside_tracking/api_secret' => 'encrypted',
+            'serverside_tracking/api_secret' => 'resolved-token',
             'serverside_tracking/events' => 'refund,add_to_cart',
             'serverside_tracking/suppress_browser_purchase' => '1',
         ];
@@ -107,14 +131,11 @@ class ConfigTest extends TestCase
             return (bool)($this->values[str_replace('googletagmanager2/', '', $path)] ?? false);
         });
 
-        $encryptor = $this->createMock(EncryptorInterface::class);
-        $encryptor->method('decrypt')->willReturn('secret');
-
         $consentResolver = $this->createMock(ConsentResolverInterface::class);
         $consentResolver->method('isActive')->willReturnCallback(function () {
             return (bool)($this->values['consent/enabled'] ?? false);
         });
 
-        return new Config($scopeConfig, $encryptor, $consentResolver, new SecureUrlValidator());
+        return new Config($scopeConfig, $consentResolver, new SecureUrlValidator());
     }
 }

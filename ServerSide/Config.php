@@ -3,7 +3,6 @@
 namespace Yireo\GoogleTagManager2\ServerSide;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Store\Model\ScopeInterface;
 use Yireo\GoogleTagManager2\Config\SecureUrlValidator;
 use Yireo\GoogleTagManager2\ServerSide\Consent\ConsentResolverInterface;
@@ -18,18 +17,15 @@ class Config
     private const PREFIX = 'googletagmanager2/serverside_tracking/';
 
     private ScopeConfigInterface $scopeConfig;
-    private EncryptorInterface $encryptor;
     private ConsentResolverInterface $consentResolver;
     private SecureUrlValidator $secureUrlValidator;
 
     public function __construct(
         ScopeConfigInterface $scopeConfig,
-        EncryptorInterface $encryptor,
         ConsentResolverInterface $consentResolver,
         SecureUrlValidator $secureUrlValidator
     ) {
         $this->scopeConfig = $scopeConfig;
-        $this->encryptor = $encryptor;
         $this->consentResolver = $consentResolver;
         $this->secureUrlValidator = $secureUrlValidator;
     }
@@ -55,12 +51,7 @@ class Config
 
     public function getApiSecret(?int $storeId = null): string
     {
-        $value = $this->getValue('api_secret', $storeId);
-        if ($value === '') {
-            return '';
-        }
-
-        return trim((string)$this->encryptor->decrypt($value), self::TRIM_CHARACTERS);
+        return trim($this->getValue('api_secret', $storeId), self::TRIM_CHARACTERS);
     }
 
     public function getSgtmUrl(?int $storeId = null): string

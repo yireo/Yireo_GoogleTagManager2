@@ -35,6 +35,7 @@
         "yireo/magento2-csp-utilities": "^1.1"
     },
     "require-dev": {
+        "giorgiosironi/eris": "^1.0",
         "loki/magento2-functional-tests": "@dev",
         "magento/module-authorization": "^100.4",
         "magento/module-integration": "^100.4",

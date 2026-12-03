@@ -29,7 +29,10 @@ class TestCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->execute(['--store' => (string)$storeId]));
         self::assertStringContainsString('Endpoint: https://www.google-analytics.com/debug/mp/collect', $tester->getDisplay());
         self::assertStringContainsString('HTTP status: 204', $tester->getDisplay());
-        self::assertStringContainsString('Test event sent successfully', $tester->getDisplay());
+        self::assertStringContainsString(
+            'Validation endpoint returned HTTP success. This does not verify the API secret or confirm event delivery.',
+            $tester->getDisplay()
+        );
         self::assertCount(1, $sender->requests);
         self::assertSame($storeId, $sender->requests[0]['store_id']);
         $payload = json_decode($sender->requests[0]['payload'], true, 512, JSON_THROW_ON_ERROR);

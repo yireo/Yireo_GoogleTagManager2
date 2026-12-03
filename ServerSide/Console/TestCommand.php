@@ -70,7 +70,9 @@ class TestCommand extends Command
             return Command::FAILURE;
         }
 
-        $output->writeln('<info>Test event sent successfully</info>');
+        $output->writeln($validation
+            ? '<info>Validation endpoint returned HTTP success. This does not verify the API secret or confirm event delivery.</info>'
+            : '<info>Test event sent successfully</info>');
         return Command::SUCCESS;
     }
 }
