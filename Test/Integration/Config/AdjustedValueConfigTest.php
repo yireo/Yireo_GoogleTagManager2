@@ -6,6 +6,7 @@ use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ObjectManager;
+use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\Config\Config;
 
@@ -20,7 +21,7 @@ class AdjustedValueConfigTest extends TestCase
     public function testDefaultValueIsDisabled(string $path)
     {
         $scopeConfig = ObjectManager::getInstance()->get(ScopeConfigInterface::class);
-        $this->assertSame('0', (string)$scopeConfig->getValue($path));
+        $this->assertSame('0', (string)$scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE));
     }
 
     /**
