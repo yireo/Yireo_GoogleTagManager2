@@ -11,7 +11,6 @@ use Magento\CatalogWidget\Block\Product\ProductsList;
 use Magento\Eav\Model\Entity\Collection\AbstractCollection;
 use Magento\Framework\App\Response\Http;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\GetCategory;
-use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\Reindex;
 use Yireo\GoogleTagManager2\Test\Integration\PageTestCase;
 use Yireo\GoogleTagManager2\Util\GetCurrentCategoryProducts;
 use Yireo\IntegrationTestHelper\Test\Integration\Traits\Layout\AssertHandleInLayout;
@@ -25,7 +24,6 @@ class CategoryPageTest extends PageTestCase
 {
     use GetCategory;
     use AssertHandleInLayout;
-    use Reindex;
 
     /**
      * @magentoConfigFixture current_store googletagmanager2/settings/enabled 1
