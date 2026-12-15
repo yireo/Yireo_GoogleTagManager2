@@ -8,6 +8,7 @@ use Magento\Framework\View\Result\PageFactory;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
+use Yireo\GoogleTagManager2\ServerSide\OrderEventPublisher;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\ServerSideConfig;
 use Yireo\GoogleTagManager2\Test\Integration\PageTestCase;
 
@@ -97,13 +98,40 @@ class CheckoutOnepageSuccessTest extends PageTestCase
     public function testSuccessPageWithSuppressedBrowserPurchase()
     {
         $this->configureServerSide(['serverside_tracking/suppress_browser_purchase' => '1']);
-        $this->loadSuccessPage();
+        $this->clearOutbox();
+        $order = $this->getOrder();
+        $publisher = $this->objectManager->get(OrderEventPublisher::class);
+        self::assertNotNull($publisher->publishPurchase($order));
+
+        $this->loadSuccessPage($order);
         $this->assertArrayNotHasKey('purchase', $this->getEventsFromDataLayer());
     }
 
-    private function loadSuccessPage(): void
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/enabled 1
+     * @magentoConfigFixture current_store googletagmanager2/settings/id test
+     * @magentoDbIsolation enabled
+     * @magentoAppIsolation enabled
+     * @magentoAppArea frontend
+     * @magentoDataFixture Magento/Checkout/_files/orders.php
+     */
+    public function testSuccessPagePurchaseFallsBackWithoutAnOutboxEntry(): void
     {
+        $this->configureServerSide(['serverside_tracking/suppress_browser_purchase' => '1']);
+        $this->clearOutbox();
         $order = $this->getOrder();
+
+        $this->loadSuccessPage($order);
+        $this->assertDataLayerEventExists('purchase', 'purchase');
+        self::assertSame(
+            $order->getIncrementId(),
+            $this->getEventsFromDataLayer()['purchase']['ecommerce']['transaction_id']
+        );
+    }
+
+    private function loadSuccessPage(?OrderInterface $order = null): void
+    {
+        $order = $order ?? $this->getOrder();
         $checkoutSession = $this->_objectManager->get(CheckoutSession::class);
         $checkoutSession->setLastRealOrderId($order->getIncrementId());
         $checkoutSession->setLastRealOrder($order);

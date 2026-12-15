@@ -71,11 +71,16 @@ class SessionEventPublisher
                 return null;
             }
 
+            $context = $this->contextCollector->collect($storeId);
+            if ($eventName === 'login' && $context->getUserId() === null) {
+                return null;
+            }
+
             return $this->eventPublisher->publish(
                 $eventData,
                 $storeId,
                 $this->getDedupKey($eventName, $eventData),
-                $this->contextCollector->collect($storeId)
+                $context
             );
         } catch (Throwable $exception) {
             $this->debugger->debug('Server-side event "' . $eventName . '" could not be published', $exception->getMessage());

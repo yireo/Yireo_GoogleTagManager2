@@ -39,7 +39,7 @@ class MeasurementProtocolMapperTest extends TestCase
         $params = $body['events'][0]['params'];
         $this->assertSame(12.5, $params['value']);
         $this->assertSame('000000001', $params['transaction_id']);
-        $this->assertSame('789', $params['session_id']);
+        $this->assertSame(789, $params['session_id']);
         $this->assertSame(1, $params['engagement_time_msec']);
         $this->assertArrayNotHasKey('value_adjusted', $params);
         $this->assertArrayNotHasKey('payment_method', $params);
@@ -82,5 +82,55 @@ class MeasurementProtocolMapperTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         (new MeasurementProtocolMapper())->map(['event' => 'foo-bar'], new Context('1.2'));
+    }
+
+    public function testParameterBudgetIncludesGeneratedFieldsAndRetainsCommerceData(): void
+    {
+        $extra = [];
+        for ($i = 0; $i < 30; $i++) {
+            $extra['custom_' . $i] = $i;
+        }
+
+        $event = [
+            'event' => 'purchase',
+            'ecommerce' => [
+                'transaction_id' => '100',
+                'items' => [['item_id' => 'sku']],
+            ],
+        ] + $extra;
+        $mapper = new MeasurementProtocolMapper();
+        $withSession = $mapper->map($event, new Context('1.2', '345'))['events'][0]['params'];
+        $event['ecommerce']['session_id'] = 'untrusted';
+        $event['ecommerce']['engagement_time_msec'] = 999;
+        $withoutSession = $mapper->map($event, new Context('1.2'))['events'][0]['params'];
+
+        self::assertCount(25, $withSession);
+        self::assertCount(25, $withoutSession);
+        self::assertSame(345, $withSession['session_id']);
+        self::assertArrayNotHasKey('session_id', $withoutSession);
+        foreach ([$withSession, $withoutSession] as $params) {
+            self::assertSame(1, $params['engagement_time_msec']);
+            self::assertSame('100', $params['transaction_id']);
+            self::assertSame([['item_id' => 'sku']], $params['items']);
+        }
+    }
+
+    public function testFractionalQuantityIsNotTruncated(): void
+    {
+        $params = (new MeasurementProtocolMapper())->map([
+            'event' => 'refund',
+            'ecommerce' => ['items' => [['item_id' => 'sku', 'quantity' => '0.5', 'index' => '2']]],
+        ], new Context('1.2'))['events'][0]['params'];
+
+        self::assertSame([['item_id' => 'sku', 'quantity' => 0.5, 'index' => 2]], $params['items']);
+    }
+
+    public function testNonPositiveAndMalformedSessionIdsAreNotSent(): void
+    {
+        $mapper = new MeasurementProtocolMapper();
+        foreach (['0', '-10', '1.2', '1e3', 'invalid', str_repeat('9', 30)] as $sessionId) {
+            $body = $mapper->map(['event' => 'login'], new Context('1.2', $sessionId));
+            self::assertArrayNotHasKey('session_id', $body['events'][0]['params']);
+        }
     }
 }

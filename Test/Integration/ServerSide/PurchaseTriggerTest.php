@@ -63,7 +63,7 @@ class PurchaseTriggerTest extends TestCase
 
         $payload = json_decode($this->getOutboxRows('purchase')[0]['payload'], true);
         $this->assertSame('1111111111.1699999999', $payload['client_id']);
-        $this->assertSame('1700000001', $payload['events'][0]['params']['session_id']);
+        $this->assertSame(1700000001, $payload['events'][0]['params']['session_id']);
     }
 
     /**

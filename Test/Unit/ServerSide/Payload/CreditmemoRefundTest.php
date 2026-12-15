@@ -9,6 +9,7 @@ use Magento\Sales\Api\Data\CreditmemoInterface;
 use Magento\Sales\Api\Data\CreditmemoItemInterface;
 use Magento\Sales\Api\Data\OrderItemInterface;
 use Magento\Sales\Model\Order;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Tax\Model\Config as TaxConfig;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -46,22 +47,19 @@ final class CreditmemoRefundTest extends TestCase
     public function testBuildIncludesOnlyRefundedParentItemsAndUsesCreditmemoQuantity(): void
     {
         $parent = $this->createMock(OrderItemInterface::class);
+        $parent->method('getItemId')->willReturn(11);
         $child = $this->createMock(OrderItemInterface::class);
+        $child->method('getItemId')->willReturn(12);
         $child->method('getParentItemId')->willReturn(11);
 
         $order = $this->createMock(Order::class);
-        $order->method('getItemById')->willReturnMap([
-            [11, $parent],
-            [12, $child],
-            [13, $parent],
-            [14, false],
-        ]);
+        $order->method('getItems')->willReturn([$parent, $child]);
 
         $creditmemo = $this->createMock(CreditmemoInterface::class);
         $creditmemo->method('getItems')->willReturn([
             $this->createCreditmemoItem(11, 2.0),
             $this->createCreditmemoItem(12, 2.0),
-            $this->createCreditmemoItem(13, 0.0),
+            $this->createCreditmemoItem(11, 0.0),
             $this->createCreditmemoItem(14, 1.0),
         ]);
 
@@ -69,7 +67,12 @@ final class CreditmemoRefundTest extends TestCase
         $mapper->expects($this->once())->method('mapByOrderItem')->with($parent)
             ->willReturn(['item_id' => 'parent', 'price' => 30.0, 'quantity' => 5.0]);
 
-        $builder = new CreditmemoRefund($mapper, new PriceFormatter(), $this->createMock(Config::class));
+        $builder = new CreditmemoRefund(
+            $mapper,
+            new PriceFormatter(),
+            $this->createMock(Config::class),
+            $this->createMock(ScopeConfigInterface::class)
+        );
         $payload = $builder->build($creditmemo, $order);
 
         self::assertSame('refund', $payload['event']);
@@ -77,6 +80,25 @@ final class CreditmemoRefundTest extends TestCase
             [['item_id' => 'parent', 'price' => 30.0, 'quantity' => 2.0]],
             $payload['ecommerce']['items']
         );
+    }
+
+    public function testRefundCouponFollowsThePurchaseCouponSetting(): void
+    {
+        $order = $this->createMock(Order::class);
+        $order->method('getStoreId')->willReturn(2);
+        $order->method('getCouponCode')->willReturn('REFUND10');
+        $creditmemo = $this->createMock(CreditmemoInterface::class);
+        $creditmemo->method('getItems')->willReturn([]);
+        $mapper = $this->createMock(OrderItemDataMapper::class);
+        $config = $this->createMock(Config::class);
+        $scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $scopeConfig->expects($this->exactly(2))->method('isSetFlag')
+            ->with('googletagmanager2/settings/include_coupon', ScopeInterface::SCOPE_STORE, 2)
+            ->willReturn(true, false);
+
+        $builder = new CreditmemoRefund($mapper, new PriceFormatter(), $config, $scopeConfig);
+        self::assertSame('REFUND10', $builder->build($creditmemo, $order)['ecommerce']['coupon'] ?? null);
+        self::assertArrayNotHasKey('coupon', $builder->build($creditmemo, $order)['ecommerce']);
     }
 
     private function buildCurrencyPayload(bool $useBaseCurrency): array
@@ -106,6 +128,7 @@ final class CreditmemoRefundTest extends TestCase
         );
 
         $orderItem = $this->createMock(OrderItemInterface::class);
+        $orderItem->method('getItemId')->willReturn(11);
         $orderItem->method('getSku')->willReturn('sku');
         $orderItem->method('getQtyOrdered')->willReturn(5.0);
         $orderItem->method('getStoreId')->willReturn(1);
@@ -115,7 +138,7 @@ final class CreditmemoRefundTest extends TestCase
         $orderItem->method('getBasePriceInclTax')->willReturn(16.5);
 
         $order = $this->createMock(Order::class);
-        $order->method('getItemById')->with(11)->willReturn($orderItem);
+        $order->method('getItems')->willReturn([$orderItem]);
         $order->method('getOrderCurrencyCode')->willReturn('USD');
         $order->method('getBaseCurrencyCode')->willReturn('EUR');
         $order->method('getBaseToOrderRate')->willReturn(2.0);
@@ -136,7 +159,7 @@ final class CreditmemoRefundTest extends TestCase
         $creditmemo->method('getBaseShippingAmount')->willReturn(2.0);
         $creditmemo->method('getBaseToOrderRate')->willReturn(2.0);
 
-        return (new CreditmemoRefund($itemMapper, $priceFormatter, $config))
+        return (new CreditmemoRefund($itemMapper, $priceFormatter, $config, $scopeConfig))
             ->build($creditmemo, $order)['ecommerce'];
     }
 

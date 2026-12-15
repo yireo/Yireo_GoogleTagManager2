@@ -155,8 +155,7 @@ The following events are not implemented because a lack of inspiration:
 - `view_promotion`
 - `select_promotion`
 
-The following events should actually be implemented via a server-side implementation:
-- `refund`
+`refund` is tracked [server-side](#server-side-tracking), not as a storefront event.
 
 ### Tip: Browser extension
 Use the [DataLayer Checker](https://chrome.google.com/webstore/detail/datalayer-checker/ffljdddodmkedhkcjhpmdajhjdbkogke) for Chrome to easily see what kind of data is sent from Magento to Google Tag Manager.
@@ -348,10 +347,11 @@ All settings are found in **Stores > Configuration > Yireo > Yireo GoogleTagMana
     - *When the order reaches one of the configured order states* (setting **Orders states for purchase event** in
       the group **Settings**)
     - *When an invoice is paid*
-- **Suppress browser purchase event** (default *Yes*): When the `purchase` event is sent server-side, it is no longer
-  pushed to the `dataLayer` in the browser. When analytics consent is required but not granted (so that the
-  server-side event is skipped), the `purchase` event is still pushed in the browser, so that GTM consent mode can
-  handle it.
+- **Suppress browser purchase event** (default *Yes*): For the immediate purchase trigger, the success page suppresses
+  the browser event only after the server-side event is in the outbox. If the event could not be queued, the browser
+  remains eligible to push it so GTM can apply its own consent settings. An outbox row confirms enqueueing, not delivery
+  to Google. For the order-state and invoice triggers, suppression can apply before the configured transition to avoid
+  counting the purchase twice.
 - **Dispatch mode**:
     - *Cron* (default): Pending events are sent by the cron job `yireo_gtm2_serverside_process` every minute. All
       server-side cron jobs run in their own cron group `yireo_gtm2_serverside` (in a separate process), so that a

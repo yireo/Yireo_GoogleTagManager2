@@ -9,8 +9,13 @@ class MeasurementProtocolMapper
 {
     private const FLOAT_PARAMS = ['value', 'tax', 'shipping'];
     private const FLOAT_ITEM_PARAMS = ['price', 'discount'];
-    private const INT_ITEM_PARAMS = ['quantity', 'index'];
-    private const EXCLUDED_PARAMS = ['value_adjusted', 'value_adjusted_currency', 'payment_method'];
+    private const EXCLUDED_PARAMS = [
+        'value_adjusted',
+        'value_adjusted_currency',
+        'payment_method',
+        'session_id',
+        'engagement_time_msec',
+    ];
     private const MAX_PARAMS = 25;
     private const MAX_VALUE_LENGTH = 100;
 
@@ -21,12 +26,19 @@ class MeasurementProtocolMapper
             throw new InvalidArgumentException('Invalid event name "' . $eventName . '"');
         }
 
-        $params = $this->getParams($dataLayerEvent);
-        if ($context->getSessionId() !== null) {
-            $params['session_id'] = $context->getSessionId();
+        $contextParams = [];
+        $sessionId = filter_var($context->getSessionId(), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($sessionId !== false) {
+            $contextParams['session_id'] = $sessionId;
         }
 
-        $params['engagement_time_msec'] = 1;
+        $contextParams['engagement_time_msec'] = 1;
+        $params = array_slice(
+            $this->getParams($dataLayerEvent),
+            0,
+            self::MAX_PARAMS - count($contextParams),
+            true
+        ) + $contextParams;
 
         $body = [
             'client_id' => $context->getClientId(),
@@ -59,14 +71,6 @@ class MeasurementProtocolMapper
     private function getParams(array $dataLayerEvent): array
     {
         $params = [];
-        foreach ($dataLayerEvent as $key => $value) {
-            if (in_array($key, ['event', 'ecommerce'], true) || false === is_scalar($value)) {
-                continue;
-            }
-
-            $params[$key] = $value;
-        }
-
         $ecommerce = $dataLayerEvent['ecommerce'] ?? [];
         if (is_array($ecommerce)) {
             foreach ($ecommerce as $key => $value) {
@@ -79,6 +83,14 @@ class MeasurementProtocolMapper
                     $params[$key] = $value;
                 }
             }
+        }
+
+        foreach ($dataLayerEvent as $key => $value) {
+            if (in_array($key, ['event', 'ecommerce'], true) || false === is_scalar($value)) {
+                continue;
+            }
+
+            $params[$key] ??= $value;
         }
 
         $result = [];
@@ -96,7 +108,7 @@ class MeasurementProtocolMapper
             $result[(string)$key] = $value;
         }
 
-        return array_slice($result, 0, self::MAX_PARAMS, true);
+        return $result;
     }
 
     private function getItems(array $items): array
@@ -115,7 +127,10 @@ class MeasurementProtocolMapper
 
                 if (in_array($key, self::FLOAT_ITEM_PARAMS, true)) {
                     $value = (float)$value;
-                } elseif (in_array($key, self::INT_ITEM_PARAMS, true)) {
+                } elseif ($key === 'quantity') {
+                    $quantity = (float)$value;
+                    $value = $quantity === (float)(int)$quantity ? (int)$quantity : $quantity;
+                } elseif ($key === 'index') {
                     $value = (int)$value;
                 } elseif (is_string($value)) {
                     $value = mb_substr($value, 0, self::MAX_VALUE_LENGTH);

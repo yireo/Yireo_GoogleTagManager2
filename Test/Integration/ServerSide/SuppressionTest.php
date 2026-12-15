@@ -6,6 +6,7 @@ use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Event\ManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Yireo\GoogleTagManager2\DataLayer\Event\Purchase;
+use Yireo\GoogleTagManager2\ServerSide\Outbox\OutboxRepository;
 use Yireo\GoogleTagManager2\SessionDataProvider\CheckoutSessionDataProvider;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\GetOrder;
 use Yireo\GoogleTagManager2\Test\Integration\FixtureTrait\ServerSideConfig;
@@ -25,12 +26,31 @@ class SuppressionTest extends TestCase
      */
     public function testBrowserPurchaseIsSuppressed(): void
     {
-        $this->configureServerSide(['serverside_tracking/suppress_browser_purchase' => '1']);
+        $this->configureServerSide([
+            'serverside_tracking/suppress_browser_purchase' => '1',
+            'serverside_tracking/purchase_trigger' => 'invoice_pay',
+        ]);
         $this->assertSame([], $this->getBrowserPurchaseEvent());
 
         $purchase = ObjectManager::getInstance()->create(Purchase::class);
         $serverSideEvent = $purchase->setOrder($this->getOrder())->setServerSide()->get();
         $this->assertSame('purchase', $serverSideEvent['event']);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testPersistedImmediatePurchaseFallsBackUntilOutboxHandoff(): void
+    {
+        $this->configureServerSide(['serverside_tracking/suppress_browser_purchase' => '1']);
+        $this->clearOutbox();
+
+        $this->assertSame('purchase', $this->getBrowserPurchaseEvent()['event'] ?? null);
+
+        $order = $this->getOrder();
+        $outbox = ObjectManager::getInstance()->get(OutboxRepository::class);
+        $outbox->add((int)$order->getStoreId(), 'purchase', 'purchase:' . $order->getEntityId(), '{}');
+        $this->assertSame([], $this->getBrowserPurchaseEvent());
     }
 
     /**
@@ -58,6 +78,7 @@ class SuppressionTest extends TestCase
     {
         $this->configureServerSide([
             'serverside_tracking/suppress_browser_purchase' => '1',
+            'serverside_tracking/purchase_trigger' => 'invoice_pay',
             'serverside_tracking/require_consent' => '1',
             'consent/enabled' => '1',
         ]);
@@ -76,6 +97,7 @@ class SuppressionTest extends TestCase
     {
         $this->configureServerSide([
             'serverside_tracking/suppress_browser_purchase' => '1',
+            'serverside_tracking/purchase_trigger' => 'order_state',
             'serverside_tracking/require_consent' => '1',
             'consent/enabled' => '1',
         ]);
