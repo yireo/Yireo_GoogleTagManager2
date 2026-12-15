@@ -50,7 +50,7 @@ export class DataLayerEvent {
     readonly name: string;
     readonly data: DataLayerEntry;
 
-    constructor(data: DataLayerEntry) {
+    constructor(data: DataLayerEntry, private readonly previousEntry?: DataLayerEntry) {
         this.name = data.event;
         this.data = data;
     }
@@ -66,8 +66,9 @@ export class DataLayerEvent {
     }
 
     getItems(): Array<Record<string, any>> {
-        const items = this.data.ecommerce?.items ?? [];
-        return Array.isArray(items) ? items : Object.values(items);
+        const items = this.data.ecommerce?.items;
+        expect(Array.isArray(items), `Raw items of event "${this.name}" are a JSON array`).toBe(true);
+        return items;
     }
 
     getItem(index: number = 0): Record<string, any> | undefined {
@@ -89,17 +90,27 @@ export class DataLayerEvent {
     /**
      * Validate the event against the GA4 ecommerce event structure
      */
-    expectValidEcommerce(options: { requireValue?: boolean, requireQuantity?: boolean, minItems?: number } = {}) {
-        const {requireValue = true, requireQuantity = false, minItems = 1} = options;
+    expectValidEcommerce(options: {
+        requireValue?: boolean;
+        requireCurrency?: boolean;
+        requireQuantity?: boolean;
+        minItems?: number;
+    } = {}) {
+        const {requireValue = true, requireCurrency = requireValue, requireQuantity = false, minItems = 1} = options;
         const label = `Event "${this.name}"`;
         const ecommerce = this.getEcommerce();
 
-        expect(ecommerce, `${label} has an ecommerce object`).toBeTruthy();
-        expect(ecommerce!.currency, `${label} has an ISO currency`).toMatch(/^[A-Z]{3}$/);
+        expect(this.previousEntry, `Reset immediately before ${label}`).toEqual({ecommerce: null});
+        expect(this.data, `${label} does not expose internal metadata`).not.toHaveProperty('meta');
+        expect(ecommerce !== null && typeof ecommerce === 'object' && !Array.isArray(ecommerce),
+            `${label} has an ecommerce object`).toBe(true);
+        if (requireCurrency || ecommerce!.value !== undefined || ecommerce!.currency !== undefined) {
+            expect(ecommerce!.currency, `${label} has an ISO currency`).toMatch(/^[A-Z]{3}$/);
+        }
 
-        if (requireValue) {
-            expect(typeof ecommerce!.value, `${label} has a numeric value`).toBe('number');
-            expect(ecommerce!.value, `${label} has a positive value`).toBeGreaterThanOrEqual(0);
+        if (requireValue || ecommerce!.value !== undefined) {
+            expect(Number.isFinite(ecommerce!.value), `${label} has a finite numeric value`).toBe(true);
+            expect(ecommerce!.value, `${label} has a nonnegative value`).toBeGreaterThanOrEqual(0);
         }
 
         const items = this.getItems();
@@ -112,14 +123,23 @@ export class DataLayerEvent {
             expect(typeof item.item_name, `${itemLabel} has an item_name`).toBe('string');
 
             if (item.price !== undefined) {
-                expect(typeof item.price, `${itemLabel} has a numeric price`).toBe('number');
+                expect(Number.isFinite(item.price), `${itemLabel} has a finite numeric price`).toBe(true);
             }
 
             if (requireQuantity || item.quantity !== undefined) {
-                expect(typeof item.quantity, `${itemLabel} has a numeric quantity`).toBe('number');
+                expect(Number.isFinite(item.quantity), `${itemLabel} has a finite numeric quantity`).toBe(true);
                 expect(item.quantity, `${itemLabel} has a positive quantity`).toBeGreaterThan(0);
             }
+
+            if (item.item_list_id !== undefined) {
+                expect(typeof item.item_list_id, `${itemLabel} has a string list ID`).toBe('string');
+            }
         });
+    }
+
+    expectNoEcommerce() {
+        expect(this.data, `Raw "${this.name}" event does not include ecommerce`).not.toHaveProperty('ecommerce');
+        expect(this.data, `Raw "${this.name}" event does not expose internal metadata`).not.toHaveProperty('meta');
     }
 }
 
@@ -144,9 +164,9 @@ export class DataLayerEventAssumption {
 
     async all(): Promise<DataLayerEvent[]> {
         const entries = await this.dataLayer.getEntries();
-        return entries
-            .filter(entry => matchesEvent(entry, this.name, this.matchers))
-            .map(entry => new DataLayerEvent(entry));
+        return entries.flatMap((entry, index) => matchesEvent(entry, this.name, this.matchers)
+            ? [new DataLayerEvent(entry, entries[index - 1])]
+            : []);
     }
 
     async count(): Promise<number> {

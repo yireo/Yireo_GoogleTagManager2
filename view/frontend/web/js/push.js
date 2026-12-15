@@ -1,4 +1,6 @@
 define(['yireoGoogleTagManagerLogger'], function (logger) {
+    const pushedOccurrences = new WeakSet();
+
     return function (eventData, message) {
         window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS = window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS || [];
 
@@ -19,9 +21,16 @@ define(['yireoGoogleTagManagerLogger'], function (logger) {
             return;
         }
 
-        // Prevent the same event from being triggered twice, when containing the same data
-        const eventHash = btoa(encodeURIComponent(JSON.stringify(cleanEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
-        if (window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
+        const occurrence = cleanEventData.event === 'select_item' && typeof metaData.occurrence === 'object'
+            ? metaData.occurrence
+            : null;
+        const cartActionId = cleanEventData.event === 'add_to_cart' && typeof metaData.cart_action_id === 'string'
+            ? metaData.cart_action_id
+            : '';
+        const eventHash = occurrence ? null : cartActionId
+            ? 'add_to_cart:' + cartActionId
+            : btoa(encodeURIComponent(JSON.stringify(cleanEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
+        if (occurrence ? pushedOccurrences.has(occurrence) : window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
             logger('Warning: Event already triggered', eventData);
             return;
         }
@@ -38,6 +47,10 @@ define(['yireoGoogleTagManagerLogger'], function (logger) {
         }
 
         window.dataLayer.push(cleanEventData);
-        window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.push(eventHash);
+        if (occurrence) {
+            pushedOccurrences.add(occurrence);
+        } else {
+            window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.push(eventHash);
+        }
     };
 });

@@ -4,9 +4,11 @@ namespace Yireo\GoogleTagManager2\Test\Unit\Observer;
 
 use Error;
 use Magento\Catalog\Model\Product;
+use Magento\Checkout\Model\Cart\RequestQuantityProcessor;
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Event\Observer;
+use Magento\Framework\Locale\ResolverInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item as CartItem;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -23,6 +25,7 @@ final class TriggerAddToCartDataLayerEventTest extends TestCase
     private LoggerInterface&MockObject $logger;
     private CheckoutSession&MockObject $checkoutSession;
     private TriggerAddToCartDataLayerEvent $trigger;
+    private string $locale = 'en_US';
 
     protected function setUp(): void
     {
@@ -30,21 +33,34 @@ final class TriggerAddToCartDataLayerEventTest extends TestCase
         $this->event = $this->createMock(AddToCart::class);
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->checkoutSession = $this->createMock(CheckoutSession::class);
+        $localeResolver = $this->createMock(ResolverInterface::class);
+        $localeResolver->method('getLocale')->willReturnCallback(fn (): string => $this->locale);
         $this->trigger = new TriggerAddToCartDataLayerEvent(
             $this->session,
             $this->event,
             $this->logger,
-            $this->checkoutSession
+            $this->checkoutSession,
+            new RequestQuantityProcessor($localeResolver)
         );
     }
 
     /** @dataProvider quantities */
-    public function testStoresCartEventWithNormalizedQuantity(mixed $rawQuantity, int $expectedQuantity): void
-    {
+    public function testStoresCartEventWithNormalizedQuantity(
+        mixed $rawQuantity,
+        int|float $expectedQuantity,
+        string $locale = 'en_US'
+    ): void {
+        $this->locale = $locale;
         $input = $this->createObserverInput($rawQuantity, $expectedQuantity);
         $data = ['event' => 'add_to_cart'];
         $this->event->expects($this->once())->method('get')->willReturn($data);
-        $this->session->expects($this->once())->method('add')->with('add_to_cart_event', $data);
+        $this->session->expects($this->once())->method('add')->with(
+            'add_to_cart_event',
+            $this->callback(static function (array $payload) use ($data): bool {
+                return $payload['event'] === $data['event']
+                    && preg_match('/^[a-f0-9]{32}$/D', $payload['meta']['cart_action_id'] ?? '') === 1;
+            })
+        );
         $this->logger->expects($this->never())->method('error');
 
         $this->trigger->execute($input);
@@ -102,14 +118,20 @@ final class TriggerAddToCartDataLayerEventTest extends TestCase
     {
         return [
             'positive' => ['3', 3],
+            'whole decimal' => ['3.0', 3],
+            'decimal' => ['2.5', 2.5],
+            'localized decimal' => ['2,5', 2.5, 'nl_NL'],
             'zero' => ['0', 1],
+            'decimal zero' => ['0.0', 1],
+            'malformed' => ['invalid', 1],
+            'nonfinite' => ['1e999', 1],
             'missing' => [null, 1],
         ];
     }
 
     private function createObserverInput(
         mixed $rawQuantity,
-        int $expectedQuantity,
+        int|float $expectedQuantity,
         ?CartItem $cartItem = null
     ): Observer {
         $product = $this->createMock(Product::class);
@@ -118,8 +140,8 @@ final class TriggerAddToCartDataLayerEventTest extends TestCase
         $this->event->expects($this->once())->method('setProduct')->with($product)->willReturnSelf();
         $this->event->expects($this->once())->method('setCartItem')->with($this->identicalTo($cartItem))
             ->willReturnSelf();
-        $this->event->expects($this->once())->method('setQty')->with($this->identicalTo($expectedQuantity))
-            ->willReturnSelf();
+        $method = is_int($expectedQuantity) ? 'setQty' : 'setFractionalQty';
+        $this->event->expects($this->once())->method($method)->with($this->identicalTo($expectedQuantity))->willReturnSelf();
 
         return new Observer(['product' => $product, 'request' => $request]);
     }

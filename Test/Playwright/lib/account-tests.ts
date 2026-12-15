@@ -25,6 +25,7 @@ export function defineAccountTests({title, configure, openAccountMenu, signOut, 
             }
 
             const login = await dataLayer.event('login').toBePushed();
+            login.expectNoEcommerce();
             const customerId = Number(login.get('customer.id'));
             expect(customerId).toBeGreaterThan(0);
             await expect.poll(async () => Number(await dataLayer.get('customerId'))).toBe(customerId);
@@ -51,7 +52,8 @@ export function defineAccountTests({title, configure, openAccountMenu, signOut, 
                     await reloadCustomer(page);
                 }
             }
-            await dataLayer.event('logout').toBePushed();
+            const logout = await dataLayer.event('logout').toBePushed();
+            logout.expectNoEcommerce();
         });
 
         test('pushes sign_up with the Standard method', async function ({page, dataLayer}) {
@@ -64,7 +66,8 @@ export function defineAccountTests({title, configure, openAccountMenu, signOut, 
                 }
             }
 
-            await dataLayer.event('sign_up').toMatch({method: 'Standard'});
+            const signup = await dataLayer.event('sign_up').toMatch({method: 'Standard'});
+            signup.expectNoEcommerce();
         });
     });
 }

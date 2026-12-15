@@ -43,7 +43,7 @@ class ProductDataMapperTest extends TestCase
         $productData = $this->createProductDataMapper()->mapByProduct($product);
 
         $parent = $this->getCategoryByName('GTM Parent');
-        $this->assertEquals($parent->getId(), $productData['item_list_id'], json_encode($productData));
+        $this->assertSame((string)$parent->getId(), $productData['item_list_id'], json_encode($productData));
         $this->assertSame('GTM Parent', $productData['item_list_name'], json_encode($productData));
         $this->assertValidGtmItemCategories($productData);
         $this->assertArrayNotHasKey('item_category6', $productData);
@@ -60,7 +60,7 @@ class ProductDataMapperTest extends TestCase
         $product->setCategory($child);
 
         $productData = $this->createProductDataMapper()->mapByProduct($product);
-        $this->assertEquals($child->getId(), $productData['item_list_id'], json_encode($productData));
+        $this->assertSame((string)$child->getId(), $productData['item_list_id'], json_encode($productData));
         $this->assertSame('GTM Child', $productData['item_list_name'], json_encode($productData));
         $this->assertValidGtmItemCategories($productData);
     }

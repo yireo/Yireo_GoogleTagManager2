@@ -8,6 +8,7 @@ use Magento\Checkout\Model\Session;
 use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form\FormKey;
+use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Yireo\GoogleTagManager2\DataLayer\Mapper\CartItemDataMapper;
@@ -54,6 +55,45 @@ final class CheckoutCartEventsTest extends PageTestCase
         self::assertSame('add_to_cart', $event['event'] ?? null);
         self::assertSame('simple', $event['ecommerce']['items'][0]['item_id']);
         self::assertEquals(2, $event['ecommerce']['items'][0]['quantity']);
+    }
+
+    /**
+     * @magentoConfigFixture current_store cataloginventory/options/show_out_of_stock 1
+     * @magentoConfigFixture current_store general/locale/code nl_NL
+     * @magentoDataFixture Magento/Catalog/_files/product_without_options_with_stock_data.php
+     */
+    public function testCartAddControllerReportsLocalizedFractionalQuantity(): void
+    {
+        $product = $this->getProductBySku('simple');
+        $stockItem = $product->getExtensionAttributes()->getStockItem();
+        $stockItem->setIsQtyDecimal(true);
+        $this->objectManager->get(ProductRepositoryInterface::class)->save($product);
+        $provider = $this->objectManager->get(CheckoutSessionDataProvider::class);
+        $provider->clear();
+        $this->getRequest()->setMethod(Http::METHOD_POST)->setPostValue([
+            'form_key' => $this->objectManager->get(FormKey::class)->getFormKey(),
+            'product' => $product->getId(),
+            'qty' => '2,5',
+        ]);
+        $localeResolver = $this->objectManager->get(ResolverInterface::class);
+        $originalLocale = $localeResolver->getLocale();
+        $localeResolver->setLocale('nl_NL');
+        try {
+            $this->dispatch('checkout/cart/add');
+        } finally {
+            $localeResolver->setLocale($originalLocale);
+        }
+
+        $errors = $this->objectManager->get(ManagerInterface::class)->getMessages()->getItemsByType('error');
+        self::assertEquals(2.5, $this->objectManager->get(Session::class)->getQuote()->getItemsQty(), implode('; ', array_map(
+            static fn ($message): string => (string)$message->getText(),
+            $errors
+        )));
+        $event = $provider->get()['add_to_cart_event'] ?? [];
+        self::assertSame('add_to_cart', $event['event'] ?? null);
+        $item = $event['ecommerce']['items'][0];
+        self::assertSame(2.5, $item['quantity']);
+        self::assertEqualsWithDelta($item['price'] * 2.5, $event['ecommerce']['value'], 0.01);
     }
 
     /**

@@ -53,6 +53,7 @@ async function addToCartFromProductPage(
 
     const events = await dataLayer.event('add_to_cart').all();
     expect(events, 'One push per successful add-to-cart action').toHaveLength(1);
+    events[0].expectValidEcommerce({requireQuantity: true});
     return events[0];
 }
 
@@ -74,6 +75,48 @@ export function defineProductEventTests({title, configure, hyva = false}: {
             expect(event.get('ecommerce.value')).toBe(product.price);
         });
 
+        test('pushes identical successful cart additions once each', async ({page, dataLayer}) => {
+            await dataLayer.event('view_item').toBePushed();
+            const button = page.getByRole('button', {name: 'Add to Cart', exact: true});
+            const events = [];
+            const actionIds: string[] = [];
+            if (hyva) {
+                await page.addInitScript(() => {
+                    window.addEventListener('private-content-loaded', event => {
+                        const cart = (event as CustomEvent).detail?.data?.cart;
+                        const id = cart?.gtm_events?.add_to_cart_event?.meta?.cart_action_id;
+                        if (id) {
+                            (window as any).__gtmTestCartAdd = {count: Number(cart.summary_count), id};
+                        }
+                    });
+                });
+            }
+            for (const count of [1, 2]) {
+                const add = page.waitForResponse(response =>
+                    response.request().method() === 'POST'
+                    && /\/checkout\/cart\/add(?:\/|$)/.test(new URL(response.url()).pathname));
+                await button.click();
+                expect((await add).status()).toBeLessThan(400);
+                if (hyva) {
+                    const cart = () => page.evaluate(() => (window as any).__gtmTestCartAdd);
+                    await expect.poll(cart).toEqual({count, id: expect.stringMatching(/^[a-f0-9]{32}$/)});
+                    actionIds.push((await cart()).id);
+                }
+                const additions = await dataLayer.event('add_to_cart').toBePushedTimes(hyva ? 1 : count);
+                events.push(additions.at(-1)!);
+            }
+
+            if (hyva) {
+                expect(new Set(actionIds).size).toBe(2);
+            }
+            expect(events[0].data).toEqual(events[1].data);
+            for (const event of events) {
+                event.expectValidEcommerce({requireQuantity: true});
+                event.expectItem({item_id: product.sku, price: product.price, quantity: 1});
+                expect(event.data).not.toHaveProperty('meta');
+            }
+        });
+
         for (const quantity of [1, 2]) {
             test(`pushes exactly one valid add_to_cart for quantity ${quantity}${hyva ? '' : ' (BUG 3)'}`, async ({page, dataLayer}) => {
                 await dataLayer.event('view_item').toBePushed();
@@ -93,6 +136,7 @@ export function defineProductEventTests({title, configure, hyva = false}: {
 
                 const events = await dataLayer.event('add_to_cart').all();
                 expect(events, 'One push per successful add-to-cart action').toHaveLength(1);
+                await dataLayer.expectEventOrder(['view_item', 'add_to_cart']);
                 const [event] = events;
                 event.expectValidEcommerce({requireQuantity: true});
                 event.expectItemCount(1);
@@ -152,7 +196,7 @@ export function defineProductEventTests({title, configure, hyva = false}: {
                 expect(addToCart.get('ecommerce.value')).toBe(2 * price);
 
                 await page.goto('/checkout/cart/');
-                const viewCart = await dataLayer.event('view_cart').toBePushed();
+                const viewCart = await dataLayer.event('view_cart').toHaveValidEcommerce({requireQuantity: true});
                 viewCart.expectItem({item_id: taxableProduct.sku, price, quantity: 2});
                 expect(viewCart.get('ecommerce.value')).toBe(2 * taxableProduct.price);
             });
@@ -183,7 +227,7 @@ export function defineProductEventTests({title, configure, hyva = false}: {
                 addToCart.expectItem({item_id: itemId, item_variant: configurableProduct.variantSku, quantity: 1});
 
                 await page.goto('/checkout/cart/');
-                const viewCart = await dataLayer.event('view_cart').toBePushed();
+                const viewCart = await dataLayer.event('view_cart').toHaveValidEcommerce({requireQuantity: true});
                 viewCart.expectItem({
                     item_id: itemId,
                     item_sku: configurableProduct.variantSku,

@@ -22,7 +22,8 @@ class AddToCart implements EventInterface
     private ConfigurableItemVariant $configurableItemVariant;
     private ?Product $product = null;
     private ?CartItem $cartItem = null;
-    private int $qty = 1;
+    /** @var int|float */
+    private $qty = 1;
 
     /**
      * @param ProductDataMapper $productDataMapper
@@ -52,7 +53,7 @@ class AddToCart implements EventInterface
      */
     public function get(): array
     {
-        $qty = ($this->qty > 0) ? $this->qty : 1;
+        $qty = is_finite((float)$this->qty) && $this->qty > 0 ? $this->qty : 1;
 
         $itemData = $this->productDataMapper->mapByProduct($this->product);
         $itemData = $this->configurableItemVariant->applyByProduct($this->product, $itemData);
@@ -92,6 +93,12 @@ class AddToCart implements EventInterface
     }
 
     public function setQty(int $qty): AddToCart
+    {
+        $this->qty = $qty;
+        return $this;
+    }
+
+    public function setFractionalQty(float $qty): AddToCart
     {
         $this->qty = $qty;
         return $this;

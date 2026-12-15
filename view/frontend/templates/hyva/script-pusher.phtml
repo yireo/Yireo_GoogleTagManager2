@@ -15,6 +15,8 @@
 <script<?= /* @noEscape */ $block->getCspMarkerAttribute() ?>>
     function yireoGoogleTagManager2Pusher(eventData, message, callback) {
         window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS = window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS || [];
+        window.YIREO_GOOGLETAGMANAGER2_PUSHED_OCCURRENCES = window.YIREO_GOOGLETAGMANAGER2_PUSHED_OCCURRENCES || new WeakSet();
+        const pushedOccurrences = window.YIREO_GOOGLETAGMANAGER2_PUSHED_OCCURRENCES;
 
         function doCallback(cb) {
             if (undefined === cb) {
@@ -32,8 +34,16 @@
             delete copyEventData.meta;
         }
 
-        const eventHash = btoa(encodeURIComponent(JSON.stringify(copyEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
-        if (window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
+        const occurrence = copyEventData.event === 'select_item' && typeof metaData.occurrence === 'object'
+            ? metaData.occurrence
+            : null;
+        const cartActionId = copyEventData.event === 'add_to_cart' && typeof metaData.cart_action_id === 'string'
+            ? metaData.cart_action_id
+            : '';
+        const eventHash = occurrence ? null : cartActionId
+            ? 'add_to_cart:' + cartActionId
+            : btoa(encodeURIComponent(JSON.stringify(copyEventData, (key, value) => key === 'index' ? undefined : (value === null ? '' : value))));
+        if (occurrence ? pushedOccurrences.has(occurrence) : window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.includes(eventHash)) {
             yireoGoogleTagManager2Logger('Warning: Event already triggered', eventData);
             doCallback(callback);
             return;
@@ -85,7 +95,11 @@
 
         try {
             window.dataLayer.push(copyEventData);
-            window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.push(eventHash);
+            if (occurrence) {
+                pushedOccurrences.add(occurrence);
+            } else {
+                window.YIREO_GOOGLETAGMANAGER2_PAST_EVENTS.push(eventHash);
+            }
         } catch(error) {
             doCallback(callback);
         }

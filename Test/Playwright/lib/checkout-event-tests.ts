@@ -34,16 +34,26 @@ export function defineCheckoutEventTests({title, configure, hyva}: {
         test('pushes begin_checkout when the checkout UI opens', async ({page, dataLayer}) => {
             await addProductToCart(page, 1, {sku: product.sku});
             await page.goto('/checkout/');
-            if (hyva) {
-                test.skip(await page.locator('main [wire\\:id]').count() === 0, 'Hyvä Checkout UI is absent or this is the Luma fallback');
-            } else {
-                test.skip(await page.locator('[x-title="LokiCheckout"]').count() > 0, 'Loki Checkout replaces the native Luma checkout UI');
-                await expect(page.locator('#checkout #shipping')).toBeVisible();
-            }
+            const restoreLokiCheckout = !hyva && await page.locator('[x-title="LokiCheckout"]').count() > 0;
+            try {
+                if (hyva) {
+                    test.skip(await page.locator('main [wire\\:id]').count() === 0, 'Hyvä Checkout UI is absent or this is the Luma fallback');
+                } else {
+                    if (restoreLokiCheckout) {
+                        await configure(page, {config: {...checkoutConfig, 'loki_checkout/general/enable': 0}});
+                        await page.goto('/checkout/');
+                    }
+                    await expect(page.locator('#checkout #shipping')).toBeVisible();
+                }
 
-            const event = await dataLayer.event('begin_checkout').toHaveValidEcommerce({requireQuantity: true});
-            event.expectItem({item_sku: product.sku, quantity: 1});
-            expect(event.get('ecommerce.value')).toBe(product.price);
+                const event = await dataLayer.event('begin_checkout').toHaveValidEcommerce({requireQuantity: true});
+                event.expectItem({item_sku: product.sku, quantity: 1});
+                expect(event.get('ecommerce.value')).toBe(product.price);
+            } finally {
+                if (restoreLokiCheckout) {
+                    await configure(page, {config: {...checkoutConfig, 'loki_checkout/general/enable': 1}});
+                }
+            }
         });
 
         for (const name of ['add_shipping_info', 'add_payment_info'] as const) {

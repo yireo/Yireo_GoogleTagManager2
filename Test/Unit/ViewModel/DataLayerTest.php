@@ -58,4 +58,22 @@ final class DataLayerTest extends TestCase
 
         $this->assertSame([], $this->dataLayer->getDataLayerEvents());
     }
+
+    public function testSuppressesEmptyListImpressionsButKeepsOtherEvents(): void
+    {
+        $events = [
+            'empty_list' => ['event' => 'view_item_list', 'ecommerce' => ['items' => []]],
+            'list' => ['event' => 'view_item_list', 'ecommerce' => ['items' => [['item_id' => 'sku']]]],
+            'search' => ['event' => 'view_search_result', 'search_term' => 'missing'],
+        ];
+        $block = $this->createMock(Template::class);
+        $block->method('getData')->willReturnCallback(static fn (string $key): array => match ($key) {
+            'data_layer_events' => $events,
+            'data_layer_processors' => [],
+        });
+        $this->layout->method('getBlock')->willReturn($block);
+        $dataLayer = new DataLayer(new TagParser(), $this->layout, $this->xmlConfig);
+
+        $this->assertSame(['list' => $events['list'], 'search' => $events['search']], $dataLayer->getDataLayerEvents());
+    }
 }

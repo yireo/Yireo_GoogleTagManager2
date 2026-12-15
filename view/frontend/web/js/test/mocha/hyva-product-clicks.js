@@ -36,6 +36,9 @@ function matchesSelector(element, selector) {
     if (selector === 'input[name="product"]') {
         return element.tagName === 'INPUT' && element.name === 'product';
     }
+    if (selector === 'a.product-item-link') {
+        return element.tagName === 'A' && element.getAttribute('class') === 'product-item-link';
+    }
 
     const attribute = selector.match(/^\[([\w-]+)\]$/);
     if (attribute) {
@@ -87,7 +90,7 @@ function buildTile({ withForm, withInput, tileId = 'product-item-info_42', input
     return { tile, link };
 }
 
-function clickProduct(link) {
+function clickProduct(link, mapped = { item_name: 'Sample' }) {
     let clickHandler;
     const productLink = {
         addEventListener(type, handler) {
@@ -98,7 +101,7 @@ function clickProduct(link) {
     };
     const pushes = [];
     const context = vm.createContext({
-        window: { YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_42: { item_name: 'Sample' } },
+        window: { YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_42: mapped },
         document: { querySelectorAll: () => [productLink] },
         confirm: () => true,
         yireoGoogleTagManager2Pusher(eventData) {
@@ -115,6 +118,16 @@ function clickProduct(link) {
 }
 
 describe('Hyva product click tracking', function () {
+    it('preserves the mapped item ID without sharing the product data object', function () {
+        const { link } = buildTile({ withForm: true, withInput: true });
+        const mapped = { item_id: 'sample-sku', item_name: 'Sample' };
+        const pushes = clickProduct(link, mapped);
+
+        assert.strictEqual(pushes[0].ecommerce.items[0].item_id, 'sample-sku');
+        assert.notStrictEqual(pushes[0].ecommerce.items[0], mapped);
+        assert.strictEqual(mapped.item_id, 'sample-sku');
+    });
+
     it('pushes select_item with the id from the product input of the form', function () {
         const { link } = buildTile({ withForm: true, withInput: true, tileId: 'unrelated' });
         const pushes = clickProduct(link);
@@ -145,6 +158,17 @@ describe('Hyva product click tracking', function () {
 
         assert.strictEqual(pushes.length, 1);
         assert.strictEqual(pushes[0].ecommerce.items[0].item_id, '42');
+    });
+
+    it('uses the visible name and tile SKU when a formless tile has no mapped data', function () {
+        const {tile, link} = buildTile({withForm: false, withInput: false, entityId: '42'});
+        tile.attributes['data-sku'] = 'out-of-stock';
+        link.attributes.class = 'product-item-link';
+        link.textContent = ' Out of stock ';
+        const item = clickProduct(link, null)[0].ecommerce.items[0];
+
+        assert.strictEqual(item.item_id, 'out-of-stock');
+        assert.strictEqual(item.item_name, 'Out of stock');
     });
 
     it('prefers the data-entity_id of the tile over a product input of another product', function () {

@@ -1,18 +1,34 @@
 import {randomUUID} from 'node:crypto';
-import {test, expect, configureHyvaGtm} from './lib/gtm-objects';
+import {DataLayerEvent, test, expect, configureHyvaGtm} from './lib/gtm-objects';
+import type {DataLayerEntry} from './lib/gtm-objects';
 import {cleanFormlessTile, originalStockVisibility} from './lib/formless-tile-fixture';
 
 test.describe('GTM select_item on Hyva product tiles', function () {
-    test('adds data-entity_id matching the product input to product tiles', async function ({page}) {
+    test('tracks each click on a product tile with the mapped SKU', async function ({page, dataLayer}) {
         await configureHyvaGtm(page, {sampleData: true});
         await page.goto('/sample-data.html');
 
         const tile = page.locator('.products form.product-item').first();
         await expect(tile).toHaveAttribute('data-entity_id', /^\d+$/);
-        await expect(tile.locator('input[name="product"]')).toHaveValue((await tile.getAttribute('data-entity_id'))!);
+        const entityId = (await tile.getAttribute('data-entity_id'))!;
+        await expect(tile.locator('input[name="product"]')).toHaveValue(entityId);
+
+        const sku = await page.evaluate(productId =>
+            (window as any)[`YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_${productId}`]?.item_sku, entityId);
+        expect(sku).toEqual(expect.any(String));
+        const link = tile.locator('a.product-item-link');
+        await link.evaluate(element => element.addEventListener('click', event => event.preventDefault()));
+        await link.click();
+        await link.click();
+
+        for (const event of await dataLayer.event('select_item').toBePushedTimes(2)) {
+            event.expectValidEcommerce({requireValue: false});
+            event.expectItemCount(1);
+            event.expectItem({item_id: sku});
+        }
     });
 
-    test('pushes one select_item when navigating from a non-salable tile', async function ({page, dataLayer}) {
+    test('pushes one select_item with the mapped SKU when navigating from a non-salable tile', async function ({page, dataLayer}) {
         const sku = 'formless' + randomUUID().replace(/-/g, '');
         const product = {sku, name: sku, qty: 0, is_in_stock: false};
         const errors: string[] = [];
@@ -29,22 +45,24 @@ test.describe('GTM select_item on Hyva product tiles', function () {
             const tile = page.locator(`div.product-item[data-sku="${product.sku}"]`);
             await expect(tile).toHaveAttribute('data-entity_id', /^\d+$/);
             await expect(tile.locator('form, input[name="product"]')).toHaveCount(0);
-            const entityId = await tile.getAttribute('data-entity_id');
-
             await page.evaluate(() => {
                 window.addEventListener('pagehide', () => {
-                    const events = (window as any).dataLayer.filter((entry: {event?: string}) => entry.event === 'select_item');
-                    sessionStorage.setItem('gtm-test-select-items', JSON.stringify(events));
+                    sessionStorage.setItem('gtm-test-select-items', JSON.stringify((window as any).dataLayer));
                 }, {once: true});
             });
             await tile.locator('a.product-item-link').click();
             await expect(page).toHaveURL(new RegExp(`/${product.sku}\\.html$`));
             await expect(page.getByRole('heading', {name: product.name, exact: true})).toBeVisible();
 
-            const events = await page.evaluate(() => JSON.parse(sessionStorage.getItem('gtm-test-select-items') ?? 'null'));
-            expect(events).toEqual([expect.objectContaining({
-                ecommerce: {items: [expect.objectContaining({item_id: entityId})]},
-            })]);
+            const entries: DataLayerEntry[] = await page.evaluate(() =>
+                JSON.parse(sessionStorage.getItem('gtm-test-select-items') ?? '[]'));
+            const events = entries.flatMap((entry, index) => entry.event === 'select_item'
+                ? [new DataLayerEvent(entry, entries[index - 1])]
+                : []);
+            expect(events).toHaveLength(1);
+            events[0].expectValidEcommerce({requireValue: false});
+            events[0].expectItemCount(1);
+            events[0].expectItem({item_id: sku, item_name: product.name});
             expect(errors, 'Page errors').toEqual([]);
         } finally {
             cleanFormlessTile(sku, visibility);

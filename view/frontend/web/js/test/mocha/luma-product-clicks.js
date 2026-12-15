@@ -54,16 +54,25 @@ describe('Luma product click tracking', function () {
         assert.strictEqual(event.defaultPrevented, false);
     }
 
-    it('pushes select_item with the numeric wrapper suffix as the item ID', function () {
-        window.YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_42 = {item_id: 'sample-sku', item_name: 'Sample'};
+    it('preserves the mapped item ID without sharing the product data object', function () {
+        const mapped = {item_id: 'sample-sku', item_name: 'Sample'};
+        window.YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_42 = mapped;
 
         clickProduct('<div id="product-item-info_42"><a class="product" href="/sample/">Sample</a></div>');
 
         assert.strictEqual(pushes.length, 1);
         assert.strictEqual(pushes[0].event, 'select_item');
         assert.strictEqual(pushes[0].ecommerce.items.length, 1);
-        assert.strictEqual(pushes[0].ecommerce.items[0].item_id, '42');
+        assert.strictEqual(pushes[0].ecommerce.items[0].item_id, 'sample-sku');
         assert.strictEqual(pushes[0].ecommerce.items[0].item_name, 'Sample');
+        assert.notStrictEqual(pushes[0].ecommerce.items[0], mapped);
+        assert.strictEqual(mapped.item_id, 'sample-sku');
+    });
+
+    it('falls back to the product entity ID when product data is absent', function () {
+        clickProduct('<div id="product-item-info_42"><a class="product" href="/sample/">Sample</a></div>');
+
+        assert.strictEqual(pushes[0].ecommerce.items[0].item_id, '42');
     });
 
     it('ignores a click without a product-item-info_ wrapper without throwing or blocking navigation', function () {

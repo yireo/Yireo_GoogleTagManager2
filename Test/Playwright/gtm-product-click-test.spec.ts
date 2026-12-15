@@ -23,21 +23,28 @@ async function openProductTile(page: Page) {
     expect(id).toMatch(/^product-item-info_\d+$/);
     const name = (await link.evaluate(element =>
         element.closest('.product-item-info')?.querySelector('.product-item-link')?.textContent ?? '')).trim();
-    return {link, id, name, entityId: id.slice('product-item-info_'.length)};
+    const entityId = id.slice('product-item-info_'.length);
+    const sku = await page.evaluate(productId =>
+        (window as any)[`YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_${productId}`]?.item_sku, entityId);
+    expect(sku).toEqual(expect.any(String));
+    return {link, id, name, sku};
 }
 
 test.describe('GTM select_item on Luma product tiles', function () {
     test.beforeEach(async function ({page}) {
-        await configureGtm(page, {config: {'googletagmanager2/settings/debug_clicks': 0}});
+        await configureGtm(page, {sampleData: true, config: {'googletagmanager2/settings/debug_clicks': 0}});
     });
 
-    test('pushes select_item with the selected product entity ID', async function ({page, dataLayer}) {
-        const {link, entityId, name} = await openProductTile(page);
+    test('pushes a select_item with the mapped SKU for each click', async function ({page, dataLayer}) {
+        const {link, sku, name} = await openProductTile(page);
+        await link.click();
         await link.click();
 
-        const event = await dataLayer.event('select_item').toBePushed();
-        event.expectItemCount(1);
-        event.expectItem({item_id: entityId, item_name: name});
+        for (const event of await dataLayer.event('select_item').toBePushedTimes(2)) {
+            event.expectValidEcommerce({requireValue: false});
+            event.expectItemCount(1);
+            event.expectItem({item_id: sku, item_name: name});
+        }
     });
 
     for (const {label, invalidId} of [
@@ -47,7 +54,7 @@ test.describe('GTM select_item on Luma product tiles', function () {
         test(`does not throw or push select_item when the tile ${label}`, async function ({page, dataLayer}) {
             const errors: string[] = [];
             page.on('pageerror', error => errors.push(error.message));
-            const {link, id, entityId} = await openProductTile(page);
+            const {link, id, sku} = await openProductTile(page);
             const wrapper = page.locator(`#${id}`);
 
             await wrapper.evaluate((element, replacement) => {
@@ -64,7 +71,7 @@ test.describe('GTM select_item on Luma product tiles', function () {
                 element.closest('.product-item-info')!.id = originalId;
             }, id);
             await link.click();
-            await dataLayer.event('select_item').toHaveItem({item_id: entityId});
+            await dataLayer.event('select_item').toHaveItem({item_id: sku});
             expect(errors, 'Page errors').toEqual([]);
         });
     }

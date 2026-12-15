@@ -87,10 +87,10 @@ test.describe('GTM product details on search result pages (Hyva)', function () {
 
             await page.locator(productLinkSelector).first().click();
 
-            const event = await dataLayer.event('select_item').toBePushed();
+            const event = await dataLayer.event('select_item').toHaveValidEcommerce({requireValue: false});
             const item = event.getItem(0);
             expect(item, 'select_item item').toBeTruthy();
-            expect(String(item!.item_id)).toBe(String(product.id));
+            expect(item!.item_id).toBe(product.sku);
             expect(item!.item_sku).toBe(product.sku);
             expect(item!.item_name).toBeTruthy();
             expect(item!.price).toBeDefined();

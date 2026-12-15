@@ -38,6 +38,10 @@ describe('Luma step-navigator mixin', function () {
         assert.deepStrictEqual(notifySteps([{isVisible: () => true}]), []);
     });
 
+    it('does not push when the checkout template supplied an empty array', function () {
+        assert.deepStrictEqual(notifySteps([], []), []);
+    });
+
     it('pushes the available begin_checkout event when there are no registered steps', function () {
         const eventData = {event: 'begin_checkout', ecommerce: {value: 10}};
 

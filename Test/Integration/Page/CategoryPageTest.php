@@ -97,6 +97,21 @@ class CategoryPageTest extends PageTestCase
         }
     }
 
+    /**
+     * @magentoConfigFixture current_store googletagmanager2/settings/enabled 1
+     * @magentoConfigFixture current_store googletagmanager2/settings/id GTM-EXAMPLE
+     * @magentoDataFixture Magento/Catalog/_files/category.php
+     */
+    public function testEmptyCategoryDoesNotEmitAListImpression(): void
+    {
+        $category = $this->getCategoryByName('Category 1');
+        $this->dispatch('catalog/category/view/id/' . $category->getId());
+
+        $this->assertDataLayerEquals('category', 'page_type');
+        self::assertArrayNotHasKey('view_item_list_event', $this->getEventsFromDataLayer());
+        self::assertStringNotContainsString('"view_item_list"', $this->getResponse()->getBody());
+    }
+
     private function getProductsByCategory(Category $category): array
     {
         return $category->getProductCollection()->toArray();

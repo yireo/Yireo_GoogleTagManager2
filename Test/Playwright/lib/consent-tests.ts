@@ -105,10 +105,17 @@ export function defineConsentTests(options: {
             await consent.expectCommand('update', all);
             await expect(consent.banner).toBeHidden();
             await consent.expectStoredModes(all);
-            await dataLayer.event('cookieConsentUpdate').toBePushed();
-            await dataLayer.event('cookieConsentAnalyticsGranted').toBePushed();
-            await dataLayer.event('cookieConsentPreferencesGranted').toBePushed();
-            await dataLayer.event('cookieConsentMarketingGranted').toBePushed();
+            const update = await consent.waitForCommand('update');
+            expect(update.isArguments).toBe(true);
+            const events = (await dataLayer.getEntries()).slice(update.index + 1)
+                .filter(entry => entry.event?.startsWith('cookieConsent'));
+            expect(events).toEqual([
+                {event: 'cookieConsentUpdate'},
+                {event: 'cookieConsentGranted'},
+                {event: 'cookieConsentMarketingGranted'},
+                {event: 'cookieConsentAnalyticsGranted'},
+                {event: 'cookieConsentPreferencesGranted'},
+            ]);
         });
 
         test('only grants the selected options with "Accept Selection"', async function ({page, dataLayer}) {
@@ -125,7 +132,8 @@ export function defineConsentTests(options: {
             await expect(consent.banner).toBeHidden();
             await consent.expectStoredModes(selection);
             await dataLayer.event('cookieConsentAnalyticsGranted').toBePushed();
-            await dataLayer.event('cookieConsentMarketingGranted').notToBePushed();
+            await dataLayer.event('cookieConsentMarketingGranted').notToBePushed({wait: 0});
+            await dataLayer.event('cookieConsentPreferencesGranted').notToBePushed({wait: 0});
         });
 
         test('denies everything optional with "Reject All"', async function ({page, dataLayer}) {

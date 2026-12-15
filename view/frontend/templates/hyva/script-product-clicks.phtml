@@ -57,11 +57,19 @@ $productPath = $block->getProductPath();
                     return;
                 }
 
-                const productData = window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId] || {};
-                productData.item_id = productId;
+                const productData = Object.assign({}, window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId]);
+                const tile = event.target.closest('[data-entity_id]');
+                productData.item_id = productData.item_id || tile?.getAttribute('data-sku') || productId;
+                if (!productData.item_name) {
+                    const itemName = tile?.querySelector('a.product-item-link')?.textContent?.trim();
+                    if (itemName) {
+                        productData.item_name = itemName;
+                    }
+                }
 
                 const eventData = {
                     'event': 'select_item',
+                    'meta': {occurrence: event},
                     'ecommerce': {
                         'items': [productData]
                     }

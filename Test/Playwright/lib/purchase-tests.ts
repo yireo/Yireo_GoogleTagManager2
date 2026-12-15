@@ -41,8 +41,8 @@ export function definePurchaseTests({title, configure}: {title: string; configur
         });
 
         test('pushes enhanced conversion hashes without hashing empty values (BUG 4)', async ({dataLayer}) => {
-            await dataLayer.event('purchase').toBePushed();
-            await dataLayer.expectState({
+            const purchase = await dataLayer.event('purchase').toBePushed();
+            const hashes = {
                 sha256_email_address: sha256(address.email),
                 sha256_customer_telephone: sha256(address.telephone),
                 sha256_customer_firstname: sha256(address.firstname),
@@ -51,8 +51,16 @@ export function definePurchaseTests({title, configure}: {title: string; configur
                 sha256_customer_city: sha256(address.city),
                 sha256_customer_country: sha256(address.country_id),
                 sha256_customer_postcode: sha256(address.postcode),
-            });
+            };
+            await dataLayer.expectEntry(hashes);
+            await dataLayer.expectState(hashes);
             const state = await dataLayer.getState();
+            const entries = await dataLayer.getEntries();
+            const hashIndex = entries.findIndex(entry => entry.sha256_email_address === hashes.sha256_email_address);
+            const purchaseIndex = entries.findIndex(entry =>
+                entry.event === 'purchase' && entry.ecommerce?.transaction_id === purchase.get('ecommerce.transaction_id'));
+            expect(hashIndex).toBeGreaterThanOrEqual(0);
+            expect(hashIndex, 'Enhanced conversion hashes are available before the purchase event').toBeLessThan(purchaseIndex);
             expect(['', undefined], 'No billing region was provided').toContain(state.sha256_customer_region);
             const conversionHashes = Object.entries(state).filter(([key]) => key.startsWith('sha256_'));
             expect(conversionHashes.map(([, value]) => value), 'Empty source values must not be hashed').not.toContain(sha256(''));

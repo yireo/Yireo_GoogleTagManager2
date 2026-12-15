@@ -56,10 +56,10 @@ export class DataLayer {
      */
     async getEvents(options: { includeGtmEvents?: boolean } = {}): Promise<DataLayerEvent[]> {
         const entries = await this.getEntries();
-        return entries
-            .filter(entry => typeof entry.event === 'string')
-            .filter(entry => options.includeGtmEvents || !entry.event.startsWith('gtm.'))
-            .map(entry => new DataLayerEvent(entry));
+        return entries.flatMap((entry, index) =>
+            typeof entry?.event === 'string' && (options.includeGtmEvents || !entry.event.startsWith('gtm.'))
+                ? [new DataLayerEvent(entry, entries[index - 1])]
+                : []);
     }
 
     async getEventNames(options: { includeGtmEvents?: boolean } = {}): Promise<string[]> {

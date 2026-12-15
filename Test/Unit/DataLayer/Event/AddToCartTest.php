@@ -27,10 +27,15 @@ final class AddToCartTest extends TestCase
     /**
      * @dataProvider provideQuantities
      */
-    public function testReturnsValueForTheEffectiveQuantity(?int $quantity, int $expectedQuantity, float $value): void
-    {
+    public function testReturnsValueForTheEffectiveQuantity(
+        int|float|null $quantity,
+        int|float $expectedQuantity,
+        float $value
+    ): void {
         $event = $this->createEvent();
-        if ($quantity !== null) {
+        if (is_float($quantity)) {
+            $this->assertSame($event, $event->setFractionalQty($quantity));
+        } elseif ($quantity !== null) {
             $this->assertSame($event, $event->setQty($quantity));
         }
 
@@ -49,6 +54,7 @@ final class AddToCartTest extends TestCase
         return [
             'unset quantity' => [null, 1, 12.25],
             'multiple units' => [3, 3, 36.75],
+            'decimal quantity' => [2.4, 2.4, 29.4],
             'zero quantity' => [0, 1, 12.25],
             'negative quantity' => [-2, 1, 12.25],
         ];

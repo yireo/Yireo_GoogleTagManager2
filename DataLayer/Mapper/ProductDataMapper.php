@@ -81,7 +81,7 @@ class ProductDataMapper
 
         try {
             $category = $this->getProductCategory($product);
-            $productData[$prefix.'list_id'] = $category->getId();
+            $productData[$prefix.'list_id'] = (string)$category->getId();
             $productData[$prefix.'list_name'] = $category->getName();
         } catch (NoSuchEntityException $noSuchEntityException) {
         }

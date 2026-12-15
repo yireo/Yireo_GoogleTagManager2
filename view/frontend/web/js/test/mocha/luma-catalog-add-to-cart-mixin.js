@@ -49,9 +49,10 @@ describe('Luma catalog-add-to-cart mixin', function () {
     }
 
     it('pushes a submitted quantity as a number rather than a form string', function () {
-        const item = submitForm('<input type="number" name="qty" value="2">');
+        const item = submitForm('<input type="number" step="any" name="qty" value="2.5">');
 
-        assert.strictEqual(item.quantity, 2);
+        assert.strictEqual(item.quantity, 2.5);
+        assert.strictEqual(window.YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_42.quantity, undefined);
     });
 
     it('pushes a numeric quantity of one when the form has no quantity field', function () {

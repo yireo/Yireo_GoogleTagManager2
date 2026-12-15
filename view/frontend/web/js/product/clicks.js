@@ -13,11 +13,12 @@ define([
             }
 
             const productId = matches[1];
-            const productData = window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId] || {};
-            productData.item_id = productId;
+            const productData = Object.assign({}, window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId]);
+            productData.item_id = productData.item_id || productId;
 
             const eventData = {
                 'event': 'select_item',
+                'meta': {occurrence: event.originalEvent || event},
                 'ecommerce': {
                     'items': [productData]
                 }

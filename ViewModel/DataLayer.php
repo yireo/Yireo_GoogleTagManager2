@@ -85,7 +85,13 @@ class DataLayer implements ArgumentInterface
                 continue;
             }
 
-            $data[$eventId] = array_merge($eventData, $this->xmlConfig->getEvent((string)$eventId));
+            $eventData = array_merge($eventData, $this->xmlConfig->getEvent((string)$eventId));
+            if (($eventData['event'] ?? null) === 'view_item_list' && ($eventData['ecommerce']['items'] ?? []) === []) {
+                unset($data[$eventId]);
+                continue;
+            }
+
+            $data[$eventId] = $eventData;
         }
 
         return $data;

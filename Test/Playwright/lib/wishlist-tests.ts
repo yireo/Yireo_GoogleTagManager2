@@ -46,7 +46,7 @@ export function defineWishlistTests({title, configure, wishlistAction, reloadCus
                     await reloadCustomer(page);
                 }
             }
-            const event = await dataLayer.event('add_to_wishlist').toBePushed();
+            const event = await dataLayer.event('add_to_wishlist').toHaveValidEcommerce({requireValue: false});
             event.expectItemCount(1);
             event.expectItem({item_id: sku, item_name: name});
             expect(await dataLayer.event('add_to_wishlist').count()).toBe(1);

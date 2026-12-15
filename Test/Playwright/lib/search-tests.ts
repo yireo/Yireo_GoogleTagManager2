@@ -17,7 +17,8 @@ export function defineSearchTests({title, configure, prepareCustomer, refreshCus
 
             await dataLayer.expectState({page_type: 'catalogsearch/result/index'});
             await refreshCustomer?.(page);
-            await dataLayer.event('view_search_result').toMatch({search_term: searchTerm});
+            const event = await dataLayer.event('view_search_result').toMatch({search_term: searchTerm});
+            event.expectNoEcommerce();
         });
     });
 }

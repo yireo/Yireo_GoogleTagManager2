@@ -62,4 +62,27 @@ describe('Luma push.js', function () {
             {ecommerce: null}, viewCart, login, {ecommerce: null}, beginCheckout
         ]);
     });
+
+    it('sends distinct identical clicks but not two deliveries of the same click', function () {
+        const eventData = {event: 'select_item', ecommerce: {items: [{item_id: 'sample-sku'}]}};
+        const firstClick = {};
+        push({...eventData, meta: {occurrence: firstClick}});
+        push({...eventData, meta: {occurrence: firstClick}});
+        push({...eventData, meta: {occurrence: {}}});
+
+        assert.deepStrictEqual(window.dataLayer.map(entry => ({...entry})), [
+            {ecommerce: null}, eventData, {ecommerce: null}, eventData
+        ]);
+    });
+
+    it('sends identical successful adds once per cart action', function () {
+        const eventData = {event: 'add_to_cart', ecommerce: {items: [{item_id: 'sample-sku'}]}};
+        push({...eventData, meta: {cart_action_id: 'first'}});
+        push({...eventData, meta: {cart_action_id: 'first'}});
+        push({...eventData, meta: {cart_action_id: 'second'}});
+
+        assert.deepStrictEqual(window.dataLayer.map(entry => ({...entry})), [
+            {ecommerce: null}, eventData, {ecommerce: null}, eventData
+        ]);
+    });
 });

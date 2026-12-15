@@ -4,23 +4,17 @@ import {openWatchesCategory} from './watches-category';
 const query = '?gtm_page_data=1';
 
 async function expectPageData(dataLayer: DataLayer, breadcrumb: string[], eventName: string) {
-    const event = await dataLayer.event(eventName).toBePushed();
-    expect(event.getEcommerce(), `${eventName} ecommerce payload`).toBeTruthy();
+    await dataLayer.event(eventName).toHaveValidEcommerce({requireValue: eventName === 'view_item'});
 
     const pageUrl = new URL(dataLayer.page.url());
     expect(pageUrl.search).toBe(query);
-    await dataLayer.expectState({
+    const expected = {
         page_path: pageUrl.href,
         virtual_page: pageUrl.pathname,
         breadcrumb,
-    });
-
-    const entries = await dataLayer.getEntries();
-    entries.forEach((entry, index) => {
-        if (typeof entry?.event === 'string' && entry.ecommerce) {
-            expect(entries[index - 1], `Reset immediately before ${entry.event}`).toEqual({ecommerce: null});
-        }
-    });
+    };
+    await dataLayer.expectEntry(expected);
+    await dataLayer.expectState(expected);
 }
 
 export function definePageDataExtrasTests({title, configure}: {title: string; configure: typeof configureGtm}) {

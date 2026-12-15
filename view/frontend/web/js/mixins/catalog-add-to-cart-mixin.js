@@ -17,8 +17,9 @@ define([
             const productId = formData.product;
 
             const debugClicks = window['YIREO_GOOGLETAGMANAGER2_DEBUG_CLICKS'] || false;
-            const productData = window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId] || {};
-            productData.quantity = formData.qty || 1;
+            const productData = Object.assign({}, window['YIREO_GOOGLETAGMANAGER2_PRODUCT_DATA_ID_' + productId]);
+            const quantity = Number(formData.qty);
+            productData.quantity = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
 
             const eventData = {
                 'event': 'add_to_cart',
