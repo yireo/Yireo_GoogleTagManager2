@@ -10,6 +10,12 @@ if [[ ${module,,} == *hyva* || $requires_hyva == true ]]; then
   [[ $theme == hyva ]] || exit 0
   filter='/Test/Playwright/'
   path_match=()
+elif grep -rqs --include='*.ts' --exclude-dir=node_modules 'Hyva/' Test/Playwright; then
+  # Specs that switch themes themselves (like a list with Magento/luma and Hyva/default-csp) need a Hyva installation,
+  # so the Hyva run covers all themes.
+  [[ $theme == hyva ]] || exit 0
+  filter='/Test/Playwright/'
+  path_match=()
 elif [[ $theme == hyva ]]; then
   filter='/Test/Playwright/.*hyva'
   path_match=(-ipath '*hyva*')
