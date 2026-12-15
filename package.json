@@ -12,6 +12,7 @@
     "requirejs": "^2.3"
   },
   "scripts": {
+    "test:gtm-exports": "node --test Test/Contract/gtm-exports.test.cjs",
     "mocha": "./node_modules/mocha/bin/mocha view/frontend/web/js/test/mocha",
     "casper": "./node_modules/casperjs/bin/casperjs --engine=slimerjs view/frontend/web/js/test/casper/index.js"
   }

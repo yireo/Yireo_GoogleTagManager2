@@ -220,7 +220,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "view_item|view_item_list|select_item|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_payment_info|add_shipping_info|purchase"
+              "value": "^(?:view_item|view_item_list|select_item|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_payment_info|add_shipping_info|purchase)$"
               }
             ]
           }

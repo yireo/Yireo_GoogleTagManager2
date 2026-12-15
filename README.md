@@ -190,7 +190,7 @@ In the **Container Workspace**, under **Variables** and then **Built-In Variable
 - **Event**
 - And possibly others
 
-In the **Container Workspace**, under **Variables** and then **User-Defined Variables**, create the following variables of type **Data Layer Variable** and Data Layer Version 2:
+In the **Container Workspace**, under **Variables** and then **User-Defined Variables**, create the following variables of type **Data Layer Variable**. Use Data Layer Version 1 for the root `Ecommerce` variable and Version 2 for the dotted paths:
 
 - Variable with label `Ecommerce` and name `ecommerce`
 - Variable with label `Ecommerce Affiliation` and name `ecommerce.affiliation`
@@ -213,7 +213,9 @@ function() {
 }
 ```
 
-In the **Container Workspace**, under **Triggers**, create a trigger "Ecommerce Custom Event", which fires on **All Custom Events**. Select the checkbox "Use regex matching" and input `view_item|view_item_list|select_item|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_payment_info|add_shipping_info|purchase` in the **Event** name.
+In the **Container Workspace**, under **Triggers**, create a trigger "Ecommerce Custom Event", which fires on **All Custom Events**. Select the checkbox "Use regex matching" and input `^(?:view_item|view_item_list|select_item|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_payment_info|add_shipping_info|purchase)$` in the **Event** name.
+
+Both sample exports use this same list. They do not forward `add_to_wishlist`, `login`, `logout`, `sign_up`, or `view_search_result`. To forward any of these, configure the appropriate trigger and parameters separately. The module's `view_search_result` is a custom event with a top-level `search_term`; it is not GA4 Enhanced Measurement's `view_search_results`. Check for duplicate reporting if you configure both.
 
 In the **Container Workspace**, under **Tags**, create a second **Tag**, this time of type **Google Analytics > GA4 Events**. Set **Event Name** to `{{Event}}`. Next, enter the following **Event Parameters**:
 
@@ -266,19 +268,18 @@ Read the [Tutorial](#tutorial) to get yourself familiar with it. This will only 
 Have a look at the docs for [Tag Manager](https://support.google.com/tagmanager/answer/10718549) to see how to enable & configure consent.
 
 ### Alternatively
-Download [this JSON file](https://raw.githubusercontent.com/yireo/Yireo_GoogleTagManager2/master/docs/gtm-consent-example.json). Edit it manually and replace the following strings with your own:
+Create the **Google Tag** manually as in the standard tutorial. Download [this JSON file](https://raw.githubusercontent.com/yireo/Yireo_GoogleTagManager2/master/docs/gtm-consent-example.json). Edit it manually and replace the following strings with your own:
 
 - `ACCOUNT_ID` should be replaced with your own numeric account ID (visible in GTM URL)
 - `CONTAINER_ID` should be replaced with your own numeric container ID (visible in GTM URL)
 - `CONTAINER_NAME` should be replaced with your own container name
 - `GTM_PUBLIC_ID` should be replaced with your own container public ID (starting with `GTM-`)
+- `MEASUREMENT_ID` should be replaced with your own GA4 Measurement ID (starting with `G-`)
 
-After importing the adjusted JSON file make sure to check all tags and variables. Publish the new configuration.
+The example relies on the Google tags' built-in Consent Mode checks and does not add a separate consent-based firing condition. After importing the adjusted JSON file, verify the tags, variables, and consent states in GTM Preview before publishing.
 
 ### Magento
-The following steps assume that the Yireo module was already installed and enabled properly. 
-Within the Magento Admin Panel, navigate to the **Store Configuration** and open up the **Yireo GoogleTagManager** options (under the section **Yireo**). 
-Make sure the option **Enabled** is set to **Yes** within the consent group.
+Follow the [standard Magento setup](#magento) to enable the module and set the **Container Public ID**. In the same configuration section, set **Enabled** to **Yes** within the consent group.
 
 ### Show cookie-settings button
 If you want to show the cookie-settings button, if for example your footer add this code:
@@ -713,6 +714,10 @@ events (`purchase`, `refund`) are triggered by observers in `etc/events.xml`. Al
 message queue consumer `yireo_gtm2.serverside.event`. See [Server-Side Tracking](#server-side-tracking).
 
 ## Testing
+### GTM export contract tests
+
+Run `npm run test:gtm-exports` with Node.js 18 or newer. These offline tests check the trigger, mappings, variable references, and import placeholders in both examples. Use GTM Preview to verify an imported container in Google's runtime.
+
 ### Unit testing
 This extension ships with PHPUnit tests. The generic PHPUnit configuration in Magento 2 will pick up on these
 tests. To only test Yireo extensions, simply run PHPUnit from within this folder. Note that this assumes that
