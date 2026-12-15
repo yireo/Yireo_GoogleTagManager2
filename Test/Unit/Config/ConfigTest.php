@@ -20,6 +20,9 @@ use Magento\Cookie\Helper\Cookie as CookieHelper;
 use Yireo\GoogleTagManager2\Config\Config;
 use Yireo\GoogleTagManager2\Config\SecureUrlValidator;
 
+/**
+ * @covers \Yireo\GoogleTagManager2\Config\Config
+ */
 class ConfigTest extends TestCase
 {
     /**
@@ -34,7 +37,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::isEnabled
      */
     public function testIsEnabled()
     {
@@ -59,7 +61,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::isDebug
      */
     public function testIsDebug()
     {
@@ -72,7 +73,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::loadContainer
      */
     public function testLoadContainer()
     {
@@ -85,7 +85,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::getId
      */
     public function testGetId()
     {
@@ -98,7 +97,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::getIds
      */
     public function testGetIds()
     {
@@ -222,7 +220,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::getMaxTransactionValue
      */
     public function testGetMaxTransactionValue()
     {
@@ -238,7 +235,6 @@ class ConfigTest extends TestCase
 
     /**
      * @test
-     * @covers Config::includeShippingInAdjustedValue
      */
     public function testIncludeShippingInAdjustedValue()
     {
