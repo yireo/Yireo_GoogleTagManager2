@@ -56,6 +56,7 @@ for (const {file, instructions, consentStatus} of examples) {
         for (const event of ['gtm.js', 'login', 'logout', 'sign_up', 'add_to_wishlist', 'view_search_result', 'refund']) {
             assert.ok(!regex.test(event), `unexpected match for ${event}`);
         }
+        assert.equal(arg1, `^(?:${ecommerceEvents.join('|')})$`);
         assert.ok(standardInstructions.includes('`' + arg1 + '`'), 'manual trigger regex must match the export');
     });
 

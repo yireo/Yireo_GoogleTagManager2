@@ -217,7 +217,7 @@ In the **Container Workspace**, under **Triggers**, create a trigger "Ecommerce 
 
 Both sample exports use this same list. They do not forward `add_to_wishlist`, `login`, `logout`, `sign_up`, or `view_search_result`. To forward any of these, configure the appropriate trigger and parameters separately. The module's `view_search_result` is a custom event with a top-level `search_term`; it is not GA4 Enhanced Measurement's `view_search_results`. Check for duplicate reporting if you configure both.
 
-In the **Container Workspace**, under **Tags**, create a second **Tag**, this time of type **Google Analytics > GA4 Events**. Set **Event Name** to `{{Event}}`. Next, enter the following **Event Parameters**:
+In the **Container Workspace**, under **Tags**, create a second **Tag**, this time of type **Google Analytics > GA4 Events**. Enter the same **Measurement ID** (`G-…`) as in the Google Tag and set **Event Name** to `{{Event}}`. Next, enter the following **Event Parameters**:
 
 - Parameter name `items` with value `{{Ecommerce Items}}`
 - Parameter name `transaction_id` with value `{{Ecommerce Transaction ID}}`
@@ -241,6 +241,8 @@ Create the **Google Tag** manually like described above. Next, instead of manual
 - `CONTAINER_NAME` should be replaced with your own container name
 - `GTM_PUBLIC_ID` should be replaced with your own container public ID (starting with `GTM-`)
 - `MEASUREMENT_ID` should be replaced with your own GA4 Measurement ID (starting with `G-`)
+
+Use **Merge** when importing into an existing workspace. **Overwrite** would remove the separately created Google Tag and other workspace configuration. Verify that both tags are present in GTM Preview before publishing.
 
 ### Magento
 The following steps assume that the Yireo module was already installed and enabled properly. Within the Magento Admin Panel, navigate to the **Store Configuration** and open up the **Yireo GoogleTagManager** options (under the section **Yireo**). Make sure the option **Enabled** is set to **Yes**. Configure the Google Tag Manager key starting with `GTM-` under **Container Public ID**. Enable **Debug** to make sure everything is working fine.
@@ -276,7 +278,7 @@ Create the **Google Tag** manually as in the standard tutorial. Download [this J
 - `GTM_PUBLIC_ID` should be replaced with your own container public ID (starting with `GTM-`)
 - `MEASUREMENT_ID` should be replaced with your own GA4 Measurement ID (starting with `G-`)
 
-The example relies on the Google tags' built-in Consent Mode checks and does not add a separate consent-based firing condition. After importing the adjusted JSON file, verify the tags, variables, and consent states in GTM Preview before publishing.
+Use **Merge** when importing into an existing workspace so the Google Tag and other configuration are preserved. The example relies on the Google tags' built-in Consent Mode checks and does not add a separate consent-based firing condition. Verify both tags, the variables, and consent states in GTM Preview before publishing.
 
 ### Magento
 Follow the [standard Magento setup](#magento) to enable the module and set the **Container Public ID**. In the same configuration section, set **Enabled** to **Yes** within the consent group.
