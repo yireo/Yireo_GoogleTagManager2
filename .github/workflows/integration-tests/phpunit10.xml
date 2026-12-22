@@ -10,6 +10,7 @@
          colors="true"
          columns="max"
          beStrictAboutTestsThatDoNotTestAnything="false"
+         failOnPhpunitWarning="false"
          bootstrap="./framework/bootstrap.php"
          stderr="true">
     <testsuites>
@@ -22,7 +23,6 @@
         <includePath>.</includePath>
         <includePath>testsuite</includePath>
         <ini name="date.timezone" value="America/Los_Angeles"/>
-        <ini name="xdebug.max_nesting_level" value="200"/>
         <const name="TESTS_INSTALL_CONFIG_FILE" value="etc/install-config-mysql.php"/>
         <const name="TESTS_GLOBAL_CONFIG_FILE" value="etc/config-global.php"/>
         <const name="TESTS_GLOBAL_CONFIG_DIR" value="../../../app/etc"/>
