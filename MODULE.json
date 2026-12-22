@@ -269,9 +269,9 @@
         }
     ],
     "tests": {
-        "unit": 250,
-        "integration": 284,
-        "functional": 46
+        "unit": 259,
+        "integration": 306,
+        "functional": 59
     },
     "module_name": "Yireo_GoogleTagManager2",
     "composer_name": "yireo/magento2-googletagmanager2",
