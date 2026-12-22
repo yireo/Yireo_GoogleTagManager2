@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.0] - 22 December 2026
+### Changed
+- Direct callers and subclasses must pass the new constructor dependencies: RequestQuantityProcessor for TriggerAddToCartDataLayerEvent, OutboxRepository for BrowserPurchaseSuppressor, and a store-scoped configuration reader for CreditmemoRefund.
+- Category `item_list_id` values are now strings, and product-list `select_item` events use the mapped SKU when available.
+- The GTM import guide now explains how to set the GA4 Measurement ID, preserve the Google Tag with a Merge import, and verify consent in Preview.
+
+### Fixed
+- Luma and Hyvä now track separate product-list clicks and add-to-cart actions even when their payloads are identical; replayed deliveries are still suppressed.
+- Empty category lists no longer emit `view_item_list`, and Luma waits for a checkout payload before pushing the event.
+- Add-to-cart tracking now normalizes localized quantities, preserves fractional quantities, and leaves shared product data unchanged.
+- With immediate server-side purchase tracking, the checkout success page can fall back to browser tracking if the event was not queued. Delayed triggers are unchanged.
+- Server-side GA4 events now count generated fields toward the parameter limit, send valid session IDs as positive integers, preserve fractional item quantities, and give ecommerce fields precedence over extra parameters.
+- Server-side refunds now match lines to their original order items and respect the store's Include Coupon Code setting.
+- Server-side storefront login tracking now waits for an authenticated customer session to avoid duplicate events.
+- Both sample GTM containers now trigger only on exact ecommerce event names. Existing workspaces must update their triggers separately.
+
 ## [3.12.1] - 03 December 2026
 ### Fixed
 - Server-side GA4 tracking now uses the API secret saved for the selected store without decrypting it a second time.
